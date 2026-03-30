@@ -1,0 +1,65 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-create-apartment-alerts-table
+      author: concairge
+      changes:
+        - createTable:
+            tableName: apartment_alerts
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_apartment_alerts
+              - column:
+                  name: apartment_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: owner_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: title
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: message
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: severity
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: apartment_alerts
+            baseColumnNames: apartment_id
+            referencedTableName: apartments
+            referencedColumnNames: id
+            constraintName: fk_apartment_alerts_apartment_id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: apartment_alerts
+            baseColumnNames: owner_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_apartment_alerts_owner_id

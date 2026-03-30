@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: concairge-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-concairge}
+      POSTGRES_USER: ${DB_USER:-concairge}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-concairge}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - concairge-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U concairge"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: concairge-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-concairge}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-concairge}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - concairge-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: concairge-mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - concairge-network
+
+#  app:
+#    build:
+#      context: .
+#      dockerfile: Dockerfile
+#    container_name: concairge-app
+#    environment:
+#      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+#      DB_HOST: postgres
+#      DB_PORT: 5432
+#      DB_NAME: ${DB_NAME:-concairge}
+#      DB_USER: ${DB_USER:-concairge}
+#      DB_PASSWORD: ${DB_PASSWORD:-concairge}
+#      RABBITMQ_HOST: rabbitmq
+#      RABBITMQ_PORT: 5672
+#      RABBITMQ_USER: ${RABBITMQ_USER:-concairge}
+#      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-concairge}
+#      MAIL_HOST: mailhog
+#      MAIL_PORT: 1025
+#      JWT_SECRET: ${JWT_SECRET:-your-secret-key-change-in-production}
+#      OPENAI_API_KEY: ${OPENAI_API_KEY}
+#      WEATHER_API_KEY: ${WEATHER_API_KEY}
+#      PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID}
+#      PAYPAL_CLIENT_SECRET: ${PAYPAL_CLIENT_SECRET}
+#    ports:
+#      - "8080:8080"
+#    depends_on:
+#      postgres:
+#        condition: service_healthy
+#      rabbitmq:
+#        condition: service_healthy
+#    networks:
+#      - concairge-network
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+
+networks:
+  concairge-network:
+    driver: bridge

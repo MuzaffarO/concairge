@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 019-seed-admin-user
+      author: concairge
+      changes:
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: email
+                  value: admin@concairge.com
+              - column:
+                  name: login
+                  value: admin
+              - column:
+                  name: password_hash
+                  value: $2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG
+              - column:
+                  name: role
+                  value: ADMIN
+              - column:
+                  name: status
+                  value: ACTIVE
+              - column:
+                  name: email_verified
+                  valueBoolean: true
+      rollback:
+        - delete:
+            tableName: users
+            where: login = 'admin'

@@ -1,0 +1,796 @@
+{
+  "info": {
+    "name": "ConciAIrge API (local)",
+    "_postman_id": "0b3d7f6a-0e2b-4d10-9f21-2b5d1d8a0f6a",
+    "description": "Generated from /api-docs. Includes an auth + data seeding flow and requests for every documented endpoint.\n\nHow to use:\n- Import this collection + the environment JSON.\n- Select the environment.\n- Run the folder \"00 - Setup (run first)\" in Collection Runner.\n\nNotes:\n- Many endpoints are role-protected. This collection stores separate tokens for renter/owner/admin.\n- PayPal endpoints require PAYPAL_* env vars; they are included but may fail if not configured.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Setup (run first)",
+      "item": [
+        {
+          "name": "Auth - Register (RENTER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{renter_login}}\",\n  \"password\": \"{{test_password}}\",\n  \"email\": \"{{renter_email}}\",\n  \"role\": \"RENTER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Auth - Login (RENTER) -> store renter_accessToken",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.environment.set('renter_accessToken', json.data.accessToken);",
+                  "  pm.environment.set('renter_refreshToken', json.data.refreshToken || '');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{renter_login}}\",\n  \"password\": \"{{test_password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Auth - Register (PROPERTY_OWNER)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{owner_login}}\",\n  \"password\": \"{{test_password}}\",\n  \"email\": \"{{owner_email}}\",\n  \"role\": \"PROPERTY_OWNER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Auth - Login (PROPERTY_OWNER) -> store owner_accessToken",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.environment.set('owner_accessToken', json.data.accessToken);",
+                  "  pm.environment.set('owner_refreshToken', json.data.refreshToken || '');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{owner_login}}\",\n  \"password\": \"{{test_password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Auth - Register (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{admin_login}}\",\n  \"password\": \"{{test_password}}\",\n  \"email\": \"{{admin_email}}\",\n  \"role\": \"ADMIN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Auth - Login (ADMIN) -> store admin_accessToken",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.accessToken) {",
+                  "  pm.environment.set('admin_accessToken', json.data.accessToken);",
+                  "  pm.environment.set('admin_refreshToken', json.data.refreshToken || '');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{admin_login}}\",\n  \"password\": \"{{test_password}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Apartments - Create (as OWNER) -> store apartmentId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id) {",
+                  "  pm.environment.set('apartmentId', String(json.data.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/apartments",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "apartments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman Test Apartment {{$timestamp}}\",\n  \"description\": \"Seed apartment created from Postman\",\n  \"address\": \"123 Test St\",\n  \"city\": \"New York\",\n  \"state\": \"NY\",\n  \"zipCode\": \"10001\",\n  \"country\": \"USA\",\n  \"latitude\": 40.7128,\n  \"longitude\": -74.0060,\n  \"pricePerMonth\": 2500.00,\n  \"securityDeposit\": 500.00,\n  \"bedrooms\": 2,\n  \"bathrooms\": 1,\n  \"squareFeet\": 850,\n  \"furnished\": false,\n  \"petsAllowed\": true,\n  \"parkingAvailable\": false,\n  \"gymAvailable\": false,\n  \"poolAvailable\": false,\n  \"laundryAvailable\": true,\n  \"availableFrom\": \"2030-01-15\",\n  \"minimumLeaseMonths\": 6,\n  \"sourceType\": \"MANUAL\",\n  \"imageUrls\": [\"https://picsum.photos/seed/concairge1/800/600\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Bookings - Create (as RENTER) -> store bookingId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id) {",
+                  "  pm.environment.set('bookingId', String(json.data.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"apartmentId\": {{apartmentId}},\n  \"startDate\": \"2030-02-01\",\n  \"endDate\": \"2030-03-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Bookings - Approve (as OWNER) [uses bookingId]",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/approve",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "bookings", "{{bookingId}}", "approve"]
+            },
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Approved from Postman\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Auth - Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "register"] },
+            "body": { "mode": "raw", "raw": "{\n  \"login\": \"user_{{$timestamp}}\",\n  \"password\": \"{{test_password}}\",\n  \"email\": \"user_{{$timestamp}}@example.com\",\n  \"role\": \"RENTER\"\n}" }
+          }
+        },
+        {
+          "name": "Auth - Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] },
+            "body": { "mode": "raw", "raw": "{\n  \"login\": \"{{renter_login}}\",\n  \"password\": \"{{test_password}}\"\n}" }
+          }
+        },
+        {
+          "name": "Auth - Refresh",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/refresh", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "refresh"] },
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{renter_refreshToken}}\"\n}" }
+          }
+        },
+        {
+          "name": "Auth - Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "logout"] },
+            "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{renter_refreshToken}}\"\n}" }
+          }
+        },
+        {
+          "name": "Auth - Verify Email",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/verify-email?token={{email_verification_token}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "verify-email"],
+              "query": [{ "key": "token", "value": "{{email_verification_token}}" }]
+            }
+          }
+        },
+        {
+          "name": "Auth - Resend Verification",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/resend-verification?email={{renter_email}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "auth", "resend-verification"],
+              "query": [{ "key": "email", "value": "{{renter_email}}" }]
+            }
+          }
+        },
+        {
+          "name": "Auth - OAuth2 Success",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/oauth2/success", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "oauth2", "success"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "User Profile",
+      "item": [
+        {
+          "name": "Users - Get My Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/users/me", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "me"] }
+          }
+        },
+        {
+          "name": "Users - Update My Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/users/me", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "me"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"phoneNumber\": \"+15551234567\",\n  \"photoUrl\": \"https://picsum.photos/seed/profile/200\",\n  \"buildingName\": \"Test Building\",\n  \"apartmentNumber\": \"12A\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Users - Get User Summary by ID",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/users/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "{{userId}}"] }
+          }
+        },
+        {
+          "name": "Users - Delete My Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/v1/users/me", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "me"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Apartments",
+      "item": [
+        {
+          "name": "Apartments - List Available",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/apartments?page=0&size=20&sortBy=createdAt&sortDirection=DESC",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "apartments"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" },
+                { "key": "sortBy", "value": "createdAt" },
+                { "key": "sortDirection", "value": "DESC" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Apartments - Search",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/apartments/search", "host": ["{{baseUrl}}"], "path": ["api", "v1", "apartments", "search"] },
+            "body": { "mode": "raw", "raw": "{\n  \"city\": \"New York\",\n  \"minPrice\": 1000,\n  \"maxPrice\": 5000,\n  \"minBedrooms\": 1,\n  \"page\": 0,\n  \"size\": 20,\n  \"sortBy\": \"createdAt\",\n  \"sortDirection\": \"DESC\"\n}" }
+          }
+        },
+        {
+          "name": "Apartments - Get By ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/apartments/{{apartmentId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "apartments", "{{apartmentId}}"] }
+          }
+        },
+        {
+          "name": "Apartments - Get My Apartments (OWNER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/apartments/my?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "apartments", "my"],
+              "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Apartments - Update (OWNER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/apartments/{{apartmentId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "apartments", "{{apartmentId}}"] },
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Updated Title {{$timestamp}}\",\n  \"description\": \"Updated description\",\n  \"pricePerMonth\": 2600.00,\n  \"securityDeposit\": 600.00,\n  \"furnished\": true,\n  \"petsAllowed\": true,\n  \"parkingAvailable\": true,\n  \"gymAvailable\": false,\n  \"poolAvailable\": false,\n  \"laundryAvailable\": true,\n  \"availableFrom\": \"2030-01-20\",\n  \"minimumLeaseMonths\": 6\n}" }
+          }
+        },
+        {
+          "name": "Apartments - Update Status (OWNER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/apartments/{{apartmentId}}/status?status=AVAILABLE",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "apartments", "{{apartmentId}}", "status"],
+              "query": [{ "key": "status", "value": "AVAILABLE" }]
+            }
+          }
+        },
+        {
+          "name": "Apartments - Add Alert (OWNER) -> store alertId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id) {",
+                  "  pm.environment.set('alertId', String(json.data.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/apartments/{{apartmentId}}/alerts", "host": ["{{baseUrl}}"], "path": ["api", "v1", "apartments", "{{apartmentId}}", "alerts"] },
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Noise complaint\",\n  \"description\": \"Test alert\",\n  \"severity\": \"WARNING\"\n}" }
+          }
+        },
+        {
+          "name": "Apartments - Get Alerts",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/apartments/{{apartmentId}}/alerts", "host": ["{{baseUrl}}"], "path": ["api", "v1", "apartments", "{{apartmentId}}", "alerts"] }
+          }
+        },
+        {
+          "name": "Apartments - Resolve Alert (OWNER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/api/v1/apartments/{{apartmentId}}/alerts/{{alertId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "v1", "apartments", "{{apartmentId}}", "alerts", "{{alertId}}", "resolve"] }
+          }
+        },
+        {
+          "name": "Apartments - Delete (OWNER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/v1/apartments/{{apartmentId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "apartments", "{{apartmentId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Bookings - Get By ID",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "bookings", "{{bookingId}}"] }
+          }
+        },
+        {
+          "name": "Bookings - My (RENTER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/bookings/my/renter?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "bookings", "my", "renter"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }] }
+          }
+        },
+        {
+          "name": "Bookings - My (OWNER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/bookings/my/owner?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "bookings", "my", "owner"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }] }
+          }
+        },
+        {
+          "name": "Bookings - Reject (OWNER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/reject", "host": ["{{baseUrl}}"], "path": ["api", "v1", "bookings", "{{bookingId}}", "reject"] },
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Rejected from Postman\"\n}" }
+          }
+        },
+        {
+          "name": "Bookings - Prolong (RENTER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/prolong", "host": ["{{baseUrl}}"], "path": ["api", "v1", "bookings", "{{bookingId}}", "prolong"] },
+            "body": { "mode": "raw", "raw": "{\n  \"newEndDate\": \"2030-04-01\"\n}" }
+          }
+        },
+        {
+          "name": "Bookings - Cancel (RENTER)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/v1/bookings/{{bookingId}}/cancel", "host": ["{{baseUrl}}"], "path": ["api", "v1", "bookings", "{{bookingId}}", "cancel"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Payments - Create for Booking (RENTER) -> store paymentId + paypalPaymentId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data) {",
+                  "  if (json.data.paymentId) pm.environment.set('paymentId', String(json.data.paymentId));",
+                  "  if (json.data.paypalPaymentId) pm.environment.set('paypalPaymentId', String(json.data.paypalPaymentId));",
+                  "  if (json.data.approvalUrl) pm.environment.set('paypalApprovalUrl', String(json.data.approvalUrl));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/v1/payments/create/{{bookingId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "payments", "create", "{{bookingId}}"] }
+          }
+        },
+        {
+          "name": "Payments - Get Status (by ID)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "payments", "{{paymentId}}", "status"] }
+          }
+        },
+        {
+          "name": "Payments - My Payments",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/payments/my?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "payments", "my"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }] }
+          }
+        },
+        {
+          "name": "Payments - Retry (ADMIN)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/retry", "host": ["{{baseUrl}}"], "path": ["api", "v1", "payments", "{{paymentId}}", "retry"] }
+          }
+        },
+        {
+          "name": "Payments - Refund (ADMIN)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refund?reason=Test%20refund", "host": ["{{baseUrl}}"], "path": ["api", "v1", "payments", "{{paymentId}}", "refund"], "query": [{ "key": "reason", "value": "Test refund" }] }
+          }
+        },
+        {
+          "name": "PayPal - Success Callback (may require real PayPal IDs)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/payments/success?paymentId={{paypalPaymentId}}&PayerID={{paypalPayerId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "payments", "success"], "query": [{ "key": "paymentId", "value": "{{paypalPaymentId}}" }, { "key": "PayerID", "value": "{{paypalPayerId}}" }] }
+          }
+        },
+        {
+          "name": "PayPal - Cancel Callback",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/payments/cancel", "host": ["{{baseUrl}}"], "path": ["api", "v1", "payments", "cancel"] } }
+        },
+        {
+          "name": "PayPal - Webhook",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/payments/webhook", "host": ["{{baseUrl}}"], "path": ["api", "v1", "payments", "webhook"] },
+            "body": { "mode": "raw", "raw": "{\n  \"eventType\": \"PAYMENT.SALE.COMPLETED\",\n  \"paymentId\": \"{{paypalPaymentId}}\",\n  \"payerId\": \"{{paypalPayerId}}\",\n  \"status\": \"COMPLETED\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI",
+      "item": [
+        {
+          "name": "AI - Chat (create/continue session) -> store sessionId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.sessionId) {",
+                  "  pm.environment.set('chatSessionId', String(json.data.sessionId));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/ai/chat", "host": ["{{baseUrl}}"], "path": ["api", "v1", "ai", "chat"] },
+            "body": { "mode": "raw", "raw": "{\n  \"apartmentId\": {{apartmentId}},\n  \"question\": \"What are the pros/cons of this listing?\"\n}" }
+          }
+        },
+        {
+          "name": "AI - Chat Sessions (paged)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/ai/chat/sessions?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "ai", "chat", "sessions"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }] }
+          }
+        },
+        {
+          "name": "AI - Session Messages",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/ai/chat/sessions/{{chatSessionId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "ai", "chat", "sessions", "{{chatSessionId}}"] }
+          }
+        },
+        {
+          "name": "AI - Observer (apartment area observation)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/ai/observer/apartments/{{apartmentId}}?startDate=2030-02-01&endDate=2030-02-07", "host": ["{{baseUrl}}"], "path": ["api", "v1", "ai", "observer", "apartments", "{{apartmentId}}"], "query": [{ "key": "startDate", "value": "2030-02-01" }, { "key": "endDate", "value": "2030-02-07" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Dashboard - Renter",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/dashboard/renter", "host": ["{{baseUrl}}"], "path": ["api", "v1", "dashboard", "renter"] }
+          }
+        },
+        {
+          "name": "Dashboard - Owner",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{owner_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/dashboard/owner", "host": ["{{baseUrl}}"], "path": ["api", "v1", "dashboard", "owner"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notification",
+      "item": [
+        {
+          "name": "Notifications - My Notifications",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{renter_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/notifications/me?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "notifications", "me"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Notification (thread controls)",
+      "item": [
+        {
+          "name": "Admin Notification - List Thread Controls",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/notification-threads", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "notification-threads"] }
+          }
+        },
+        {
+          "name": "Admin Notification - Start Thread",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/notification-threads/ADMIN_ERROR/start", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "notification-threads", "ADMIN_ERROR", "start"] }
+          }
+        },
+        {
+          "name": "Admin Notification - Stop Thread",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/notification-threads/ADMIN_ERROR/stop", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "notification-threads", "ADMIN_ERROR", "stop"] }
+          }
+        },
+        {
+          "name": "Admin Notification - Toggle Maintenance",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/notification-threads/ADMIN_ERROR/maintenance?enabled=true", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "notification-threads", "ADMIN_ERROR", "maintenance"], "query": [{ "key": "enabled", "value": "true" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Admin - Health Overview",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/health/overview", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "health", "overview"] }
+          }
+        },
+        {
+          "name": "Admin - Errors",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/errors", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "errors"] }
+          }
+        },
+        {
+          "name": "Admin - Audit Logs",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/audit?limit=50", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "audit"], "query": [{ "key": "limit", "value": "50" }] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scraper",
+      "item": [
+        {
+          "name": "Scraper - Import Apartments (ADMIN)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/scraper/import", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "scraper", "import"] },
+            "body": { "mode": "raw", "raw": "{\n  \"sourceUrl\": \"https://example.com\",\n  \"sourceName\": \"Example\"\n}" }
+          }
+        },
+        {
+          "name": "Scraper - Get Imports (ADMIN)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{admin_accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/scraper/imports?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "scraper", "imports"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "20" }] }
+          }
+        }
+      ]
+    }
+  ],
+  "event": [],
+  "variable": []
+}
+

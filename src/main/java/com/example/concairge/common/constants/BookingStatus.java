@@ -1,0 +1,20 @@
+package com.example.concairge.common.constants;
+
+public enum BookingStatus {
+    REQUESTED,
+    PENDING_APPROVAL,
+    OWNER_APPROVED,
+    OWNER_REJECTED,
+    PAYMENT_PENDING,
+    PAYMENT_OVERDUE_WARNING_SENT,
+    PAYMENT_EXPIRED,
+    PAID,
+    CONFIRMED,
+    IN_PROGRESS,
+    RENTED,
+    COMPLETED,
+    PROLONGATION_REQUESTED,
+    CANCELLED,
+    REFUND_PENDING,
+    REFUNDED
+}

@@ -1,0 +1,1684 @@
+## Detailed implementation plan for a new Java + Spring Boot project
+
+Below is a **copy-paste ready implementation plan** you can give to an agent to build the project from scratch.
+
+---
+
+# Project Implementation Plan: `concAIrge`
+
+## 1. Goal
+
+Build a **Java 21 + Spring Boot** backend platform for short-term apartment rentals with:
+
+- renter and property-owner workflows
+- registration and authentication with password and OAuth
+- apartment browsing and booking
+- owner approval/rejection flow
+- payment processing via PayPal
+- AI-powered building/area insights and user chat
+- notification processing with scheduling and admin control
+- apartment data scraping
+- PostgreSQL persistence with Liquibase
+- RabbitMQ-driven async communication
+- Docker-based local development
+- test coverage using JUnit and Testcontainers
+
+This system should be designed as a **modular monolith first**, with clear boundaries so it can evolve into microservices later if needed.
+
+---
+
+# 2. Recommended architecture
+
+## 2.1 Architecture style
+
+Use a **modular monolith** with package-by-domain organization.
+
+Reasoning:
+
+- the project starts from zero
+- requirements are broad and interconnected
+- a modular monolith is much faster to implement and test
+- Spring Cloud, RabbitMQ, Feign, schedulers, and Docker can still be used
+- later extraction into separate services remains possible
+
+## 2.2 Main modules/domains
+
+Create these logical modules/packages:
+
+1. **auth**
+   - registration
+   - login/password auth
+   - OAuth login
+   - email verification
+   - password hashing
+   - JWT issuance
+   - refresh tokens
+
+2. **user**
+   - user profiles
+   - roles
+   - profile CRUD
+   - profile completion validation
+
+3. **apartment**
+   - apartment catalog
+   - owner apartment management
+   - apartment photos
+   - apartment availability
+   - apartment statuses
+
+4. **booking**
+   - booking request flow
+   - approval/rejection
+   - prolongation flow
+   - booking lifecycle
+
+5. **payment**
+   - PayPal payment initiation
+   - payment status handling
+   - retry logic
+   - refund on rejection
+   - monthly reminder scheduling
+
+6. **ai**
+   - area/building summary endpoint
+   - Q&A chat endpoint
+   - caching of AI requests/responses
+   - integrations with weather/open map/public data sources
+
+7. **notification**
+   - email notifications
+   - async notification queueing
+   - scheduled processing
+   - admin thread management
+
+8. **scraper**
+   - JSoup-based scraping
+   - apartment import pipeline
+   - deduplication
+
+9. **admin**
+   - environment management hooks
+   - notification control
+   - operational dashboards/endpoints
+
+10. **common**
+   - shared exceptions
+   - API envelope
+   - enums
+   - audit
+   - utility classes
+   - security helpers
+
+---
+
+# 3. Suggested project structure
+
+Use this package structure:
+
+```plain text
+src/main/java/com/example/concairge
+├── ConciAIrgeApplication.java
+├── common
+│   ├── config
+│   ├── exception
+│   ├── api
+│   ├── util
+│   ├── constants
+│   └── audit
+├── auth
+│   ├── controller
+│   ├── service
+│   ├── entity
+│   ├── repository
+│   ├── dto
+│   ├── mapper
+│   └── security
+├── user
+│   ├── controller
+│   ├── service
+│   ├── entity
+│   ├── repository
+│   ├── dto
+│   └── mapper
+├── apartment
+│   ├── controller
+│   ├── service
+│   ├── entity
+│   ├── repository
+│   ├── dto
+│   └── mapper
+├── booking
+│   ├── controller
+│   ├── service
+│   ├── entity
+│   ├── repository
+│   ├── dto
+│   ├── mapper
+│   └── scheduler
+├── payment
+│   ├── controller
+│   ├── service
+│   ├── entity
+│   ├── repository
+│   ├── dto
+│   ├── mapper
+│   ├── paypal
+│   └── scheduler
+├── ai
+│   ├── controller
+│   ├── service
+│   ├── client
+│   ├── entity
+│   ├── repository
+│   ├── dto
+│   └── cache
+├── notification
+│   ├── controller
+│   ├── service
+│   ├── entity
+│   ├── repository
+│   ├── dto
+│   ├── email
+│   ├── queue
+│   ├── scheduler
+│   └── admin
+├── scraper
+│   ├── controller
+│   ├── service
+│   ├── client
+│   ├── dto
+│   └── mapper
+└── admin
+    ├── controller
+    ├── service
+    └── dto
+```
+
+
+---
+
+# 4. Technology decisions
+
+## 4.1 Core stack
+
+Use:
+
+- **Java 21**
+- **Spring Boot 3.x**
+- **Spring Web**
+- **Spring Data JPA**
+- **Spring Validation**
+- **Spring Security**
+- **Spring OAuth2 Client**
+- **Spring AI**
+- **Spring Cache**
+- **Spring Scheduling**
+- **Spring AMQP**
+- **OpenFeign**
+- **Liquibase**
+- **PostgreSQL**
+- **RabbitMQ**
+- **Java Mail**
+- **JSoup**
+- **PayPal SDK**
+- **JUnit 5**
+- **Testcontainers**
+- **Docker / Docker Compose**
+
+## 4.2 Recommended extra dependencies
+
+Also include:
+
+- Lombok
+- MapStruct
+- springdoc-openapi
+- Caffeine cache
+- Resilience4j
+- Jackson datatype jsr310
+- Micrometer + Actuator
+
+---
+
+# 5. Functional scope to implement
+
+## 5.1 Authentication and authorization
+
+Implement:
+
+- email/password registration
+- email confirmation
+- login with JWT
+- refresh token flow
+- OAuth login
+- role-based authorization
+
+### Roles
+
+- `RENTER`
+- `PROPERTY_OWNER`
+- `ADMIN`
+
+### Access rules
+
+- renter:
+  - browse apartments
+  - request bookings
+  - make payments
+  - use AI chat
+  - manage own profile
+
+- property owner:
+  - manage owned apartments
+  - approve/reject requests
+  - create building/apartment warnings
+  - manage own profile
+
+- admin:
+  - manage notification workers
+  - view system errors
+  - environment operations endpoints
+  - audit visibility
+
+---
+
+# 6. Domain model
+
+## 6.1 Core entities
+
+Implement the following entities.
+
+### User
+Fields:
+- id
+- email
+- login
+- passwordHash
+- role
+- status
+- emailVerified
+- oauthProvider
+- createdAt
+- updatedAt
+
+### UserProfile
+Fields:
+- id
+- userId
+- firstName
+- lastName
+- phoneNumber
+- photoUrl
+- buildingName
+- apartmentNumber
+- profileCompleted
+
+Notes:
+- renter and owner share common profile fields
+- owner-specific fields may be nullable for non-owner users
+
+### Apartment
+Fields:
+- id
+- ownerId
+- title
+- description
+- buildingName
+- apartmentNumber
+- addressLine1
+- addressLine2
+- city
+- state
+- country
+- postalCode
+- latitude
+- longitude
+- nightlyPrice
+- currency
+- maxGuests
+- bedrooms
+- bathrooms
+- sizeSqm
+- status
+- sourceType
+- createdAt
+- updatedAt
+
+### ApartmentImage
+Fields:
+- id
+- apartmentId
+- imageUrl
+- sortOrder
+
+### ApartmentAlert
+Fields:
+- id
+- apartmentId
+- ownerId
+- title
+- message
+- severity
+- active
+- createdAt
+
+### Booking
+Fields:
+- id
+- apartmentId
+- renterId
+- ownerId
+- startDate
+- endDate
+- totalPrice
+- currency
+- status
+- approvalDeadline
+- paymentDeadline24h
+- paymentDeadline48h
+- parentBookingId
+- isProlongation
+- createdAt
+- updatedAt
+
+### BookingStatus
+Recommended values:
+- `REQUESTED`
+- `OWNER_APPROVED`
+- `OWNER_REJECTED`
+- `PAYMENT_PENDING`
+- `PAYMENT_OVERDUE_WARNING_SENT`
+- `PAYMENT_EXPIRED`
+- `PAID`
+- `RENTED`
+- `COMPLETED`
+- `PROLONGATION_REQUESTED`
+- `CANCELLED`
+- `REFUND_PENDING`
+- `REFUNDED`
+
+### Payment
+Fields:
+- id
+- bookingId
+- payerUserId
+- provider
+- providerPaymentId
+- amount
+- currency
+- attemptNumber
+- status
+- approvedAt
+- rejectedAt
+- refundedAt
+- nextRetryAt
+- createdAt
+- updatedAt
+
+### PaymentStatus
+Recommended values:
+- `CREATED`
+- `PENDING`
+- `APPROVED`
+- `REJECTED`
+- `RETRY_SCHEDULED`
+- `FAILED_FINAL`
+- `REFUND_PENDING`
+- `REFUNDED`
+
+### Notification
+Fields:
+- id
+- userId
+- type
+- channel
+- payloadJson
+- status
+- scheduledAt
+- sentAt
+- retryCount
+- errorMessage
+- createdAt
+
+### NotificationThreadControl
+Fields:
+- id
+- notificationType
+- enabled
+- maintenanceMode
+- updatedBy
+- updatedAt
+
+### AiRequestCache
+Fields:
+- id
+- cacheKey
+- requestType
+- requestPayloadHash
+- responsePayload
+- expiresAt
+- createdAt
+
+### ChatSession
+Fields:
+- id
+- userId
+- apartmentId
+- title
+- createdAt
+- updatedAt
+
+### ChatMessage
+Fields:
+- id
+- sessionId
+- senderType
+- content
+- createdAt
+
+### ScrapedApartmentImport
+Fields:
+- id
+- externalSource
+- externalId
+- rawPayload
+- importStatus
+- importedApartmentId
+- createdAt
+
+### AuditLog
+Fields:
+- id
+- actorUserId
+- action
+- entityType
+- entityId
+- payloadJson
+- createdAt
+
+---
+
+# 7. Status and lifecycle rules
+
+## 7.1 Apartment status
+
+Recommended values:
+
+- `AVAILABLE`
+- `PENDING_APPROVAL`
+- `RENTED`
+- `INACTIVE`
+
+Rules:
+- when booking request is placed, apartment can remain available unless overlap exists
+- once booking is fully paid and approved, apartment becomes `RENTED`
+- after rental period completes and no active extension exists, revert to `AVAILABLE`
+
+## 7.2 Booking lifecycle
+
+Main flow:
+
+1. renter creates booking request
+2. owner receives notification
+3. owner approves or rejects
+4. if approved:
+   - booking moves to `PAYMENT_PENDING`
+   - renter receives approval notification/email
+5. renter pays
+6. if paid successfully:
+   - booking moves to `PAID`
+7. owner final confirmation or auto-finalization rule
+8. apartment becomes `RENTED`
+9. when rent period ends:
+   - booking moves to `COMPLETED`
+10. renter may request prolongation
+   - create new booking linked by `parentBookingId`
+   - repeat same approval/payment lifecycle
+
+### Rejection flow
+- if owner rejects after payment:
+  - set booking to `OWNER_REJECTED`
+  - initiate refund
+  - notify renter
+
+### Payment timing rules
+- after approval, a 24-hour reminder must be sent if still unpaid
+- after 48 hours unpaid:
+  - booking moves to `PAYMENT_EXPIRED`
+  - notify renter and owner
+  - release apartment availability
+
+---
+
+# 8. API design
+
+Use REST APIs, versioned under `/api/v1`.
+
+## 8.1 Auth APIs
+
+### `POST /api/v1/auth/register`
+Create user with login, password, email.
+
+### `GET /api/v1/auth/verify-email`
+Confirm email token.
+
+### `POST /api/v1/auth/login`
+Return access token + refresh token.
+
+### `POST /api/v1/auth/refresh`
+Refresh access token.
+
+### `POST /api/v1/auth/logout`
+Invalidate refresh token.
+
+### `GET /api/v1/auth/oauth2/success`
+OAuth callback success endpoint.
+
+---
+
+## 8.2 Profile APIs
+
+### `GET /api/v1/users/me`
+Get current user profile.
+
+### `PUT /api/v1/users/me`
+Update profile.
+
+### `DELETE /api/v1/users/me`
+Delete profile/account.
+
+### `GET /api/v1/users/{id}`
+Admin-only or self-limited lookup if needed.
+
+---
+
+## 8.3 Apartment APIs
+
+### `GET /api/v1/apartments`
+Search/list apartments with filters:
+- city
+- availability dates
+- price range
+- guests
+- ownerId
+
+### `GET /api/v1/apartments/{id}`
+Full apartment info.
+
+### `POST /api/v1/apartments`
+Owner creates apartment.
+
+### `PUT /api/v1/apartments/{id}`
+Owner updates apartment.
+
+### `DELETE /api/v1/apartments/{id}`
+Owner deactivates apartment.
+
+### `POST /api/v1/apartments/{id}/images`
+Add image metadata.
+
+### `POST /api/v1/apartments/{id}/alerts`
+Owner adds apartment/building warning.
+
+### `GET /api/v1/apartments/{id}/alerts`
+Get active alerts.
+
+---
+
+## 8.4 Booking APIs
+
+### `POST /api/v1/bookings`
+Renter creates booking request.
+
+### `GET /api/v1/bookings/me`
+Renter gets own bookings.
+
+### `GET /api/v1/bookings/owner/requests`
+Owner gets incoming booking requests.
+
+### `POST /api/v1/bookings/{id}/approve`
+Owner approves request.
+
+### `POST /api/v1/bookings/{id}/reject`
+Owner rejects request.
+
+### `POST /api/v1/bookings/{id}/prolong`
+Renter requests prolongation.
+
+### `GET /api/v1/bookings/{id}`
+Get booking details.
+
+---
+
+## 8.5 Payment APIs
+
+### `POST /api/v1/payments/bookings/{bookingId}/create`
+Create PayPal payment.
+
+### `POST /api/v1/payments/webhooks/paypal`
+Receive PayPal callback/webhook.
+
+### `GET /api/v1/payments/{id}`
+Get payment status.
+
+### `POST /api/v1/payments/{id}/retry`
+Manual/admin retry or internal use.
+
+### `POST /api/v1/payments/{id}/refund`
+Internal/admin refund trigger.
+
+---
+
+## 8.6 AI APIs
+
+### `GET /api/v1/ai/observer/apartments/{apartmentId}`
+Return:
+- area summary
+- weather during booking period
+- places to visit
+- crime/public info
+- local summary
+
+Optional query params:
+- `startDate`
+- `endDate`
+
+### `POST /api/v1/ai/chat`
+Request body:
+- apartmentId
+- question
+- sessionId optional
+
+Response:
+- answer
+- sources/metadata if available
+- cached flag
+
+### `GET /api/v1/ai/chat/sessions`
+List user sessions.
+
+### `GET /api/v1/ai/chat/sessions/{sessionId}`
+Get chat history.
+
+---
+
+## 8.7 Notification APIs
+
+### `GET /api/v1/notifications/me`
+User notifications list.
+
+### `GET /api/v1/admin/notification-threads`
+Admin gets thread statuses.
+
+### `POST /api/v1/admin/notification-threads/{type}/start`
+Enable processing for a notification type.
+
+### `POST /api/v1/admin/notification-threads/{type}/stop`
+Disable processing.
+
+### `POST /api/v1/admin/notification-threads/{type}/maintenance`
+Toggle maintenance mode.
+
+---
+
+## 8.8 Scraper APIs
+
+### `POST /api/v1/admin/scraper/import`
+Start scraping/import job.
+
+### `GET /api/v1/admin/scraper/imports`
+List import history.
+
+---
+
+## 8.9 Admin APIs
+
+### `GET /api/v1/admin/health/overview`
+Environment/system summary.
+
+### `GET /api/v1/admin/errors`
+List system errors / notification failures.
+
+### `GET /api/v1/admin/audit`
+Audit trail.
+
+---
+
+# 9. Security design
+
+## 9.1 Authentication mechanism
+
+Use:
+
+- JWT access token
+- refresh token persisted in DB
+- BCrypt password hashing
+- email verification required before profile completion and booking
+
+## 9.2 OAuth
+
+Implement OAuth login with at least one provider first:
+- Google recommended as MVP
+
+Store:
+- provider
+- provider user id
+- linked local user account
+
+## 9.3 Authorization rules
+
+Use method-level security with `@PreAuthorize`.
+
+Examples:
+- `hasRole('ADMIN')`
+- `hasRole('PROPERTY_OWNER')`
+- `hasRole('RENTER')`
+
+Also validate ownership:
+- owner may only edit own apartments
+- renter may only access own bookings
+- booking owner/renter visibility restricted by relationship
+
+---
+
+# 10. Database design and Liquibase plan
+
+## 10.1 Liquibase strategy
+
+Create sequential changelogs:
+
+1. initial extensions
+2. users
+3. profiles
+4. apartments
+5. apartment_images
+6. apartment_alerts
+7. bookings
+8. payments
+9. notifications
+10. notification_thread_control
+11. ai_cache
+12. chat_sessions
+13. chat_messages
+14. scraper_imports
+15. audit_logs
+16. indexes and constraints
+17. seed admin user/roles if needed
+
+## 10.2 Important DB constraints
+
+Add:
+- unique email
+- unique login
+- unique verification token
+- unique refresh token
+- foreign keys everywhere
+- check constraints for enums where practical
+- overlap detection handled in service logic or SQL exclusion strategy if advanced support is added
+
+## 10.3 Important indexes
+
+Index:
+- user.email
+- user.login
+- apartment.owner_id
+- apartment.city
+- booking.renter_id
+- booking.owner_id
+- booking.apartment_id
+- booking.status
+- payment.booking_id
+- payment.status
+- notification.user_id
+- notification.status
+- ai_cache.cache_key
+
+---
+
+# 11. Async communication design with RabbitMQ
+
+Use RabbitMQ for decoupled event handling.
+
+## 11.1 Exchanges and queues
+
+Suggested queues:
+
+- `booking.created`
+- `booking.approved`
+- `booking.rejected`
+- `payment.created`
+- `payment.approved`
+- `payment.rejected`
+- `payment.refund`
+- `notification.email`
+- `notification.admin`
+- `ai.requests.audit`
+
+## 11.2 Event usage
+
+When booking created:
+- publish event
+- create owner notification
+
+When booking approved:
+- publish event
+- notify renter
+- set payment deadlines
+
+When payment approved:
+- publish event
+- transition booking to paid/rented
+
+When payment rejected:
+- publish event
+- schedule retries up to 3 attempts
+
+When payment expired:
+- publish event
+- notify renter + owner
+
+---
+
+# 12. Notification processing design
+
+## 12.1 Notification types
+
+Implement enum values like:
+
+- `EMAIL_CONFIRMATION`
+- `REGISTRATION_SUCCESSFUL`
+- `RENT_APPROVED`
+- `RENT_REJECTED`
+- `UPCOMING_PAYMENT`
+- `OVERDUE_PAYMENT`
+- `PAYMENT_EXPIRED`
+- `BOOKING_REQUEST_CREATED`
+- `PAYMENT_REFUND_INITIATED`
+- `PAYMENT_REFUNDED`
+- `ADMIN_ERROR`
+
+## 12.2 Processing model
+
+The requirement says notification handling uses different threads by type and admin can control them manually.
+
+Implementation approach:
+
+- each notification type has:
+  - enable flag
+  - maintenance flag
+  - scheduler/worker bean
+- workers poll pending notifications of their type
+- workers send notifications via email channel initially
+- failed sends are retried with backoff
+- admin endpoints update worker control flags in DB
+
+## 12.3 Threading implementation
+
+Use:
+- `ThreadPoolTaskScheduler`
+- or dedicated `TaskExecutor`
+- per-type scheduled dispatch methods
+
+Example:
+- confirmation email worker
+- payment reminder worker
+- admin error worker
+
+This satisfies the “number of threads by type based on schedule” requirement cleanly.
+
+---
+
+# 13. AI service design
+
+## 13.1 Responsibilities
+
+The AI module should provide:
+
+1. **observer**
+   - building/area overview
+   - weather during selected stay period
+   - interesting places/sights
+   - crime/public info
+   - summarized answer
+
+2. **chat**
+   - conversational Q&A about the apartment/building/area
+
+## 13.2 AI integration approach
+
+Use Spring AI with a configurable provider abstraction.
+
+Create:
+- `AiProviderService`
+- `ObserverService`
+- `ChatService`
+- `PromptTemplateFactory`
+
+## 13.3 External integrations for observer endpoint
+
+Integrate:
+- weather API
+- OpenStreetMap/Nominatim or related map/geocoding services
+- public information sources where practical
+- optionally mock/stub crime data initially if no reliable source is selected
+
+## 13.4 Caching
+
+Requirement says requests and responses must be cached.
+
+Implement:
+- Spring Cache with Caffeine for in-memory MVP
+- optional DB-backed cache table for persistence/audit
+
+Cache keys should include:
+- apartmentId
+- startDate/endDate
+- question text normalized
+- locale if applicable
+
+Suggested TTL:
+- observer responses: 6–24 hours
+- chat responses: shorter, e.g. 1–6 hours depending on prompt content
+
+## 13.5 AI safety and cost control
+
+Add:
+- prompt size limits
+- timeout handling
+- fallback messages
+- caching before outbound AI calls
+- logging without storing sensitive user content unnecessarily
+
+---
+
+# 14. Payment service design
+
+## 14.1 Main flow
+
+1. renter starts payment for approved booking
+2. create PayPal payment session/order
+3. persist payment record as `PENDING`
+4. receive success/rejection callback
+5. update payment and booking status accordingly
+
+## 14.2 Retry logic
+
+Requirement says rejected payment should be repaid again three times.
+
+Implement:
+- max 3 retry attempts after initial rejection
+- retries should be scheduled, not immediate spam
+- suggested delays:
+  - retry 1 after 15 minutes
+  - retry 2 after 2 hours
+  - retry 3 after 12 hours
+
+If all fail:
+- payment becomes `FAILED_FINAL`
+- booking remains unpaid
+- reminder/expiration schedulers still apply if within 48-hour window
+
+## 14.3 Refund logic
+
+If owner rejects an already paid booking:
+- create refund request
+- update payment status to `REFUND_PENDING`
+- after success -> `REFUNDED`
+- notify renter
+
+## 14.4 Monthly payment reminder scheduler
+
+Requirement says create scheduler that alerts renter about new month payment.
+
+Implement monthly scheduler that:
+- scans active rentals nearing next cycle
+- creates `UPCOMING_PAYMENT` notification
+- optionally prepares next payment object if business wants recurring monthly charging later
+
+---
+
+# 15. Scheduling requirements
+
+Create scheduled jobs for:
+
+1. **24-hour unpaid reminder**
+   - run every 15 minutes
+   - find approved bookings unpaid for 24 hours
+   - send notification once
+
+2. **48-hour booking expiration**
+   - run every 15 minutes
+   - find approved unpaid bookings past 48 hours
+   - expire booking
+   - notify renter and owner
+
+3. **payment retry scheduler**
+   - run every 10 minutes
+   - process payments whose `nextRetryAt` is due
+
+4. **rent completion scheduler**
+   - run hourly
+   - mark ended rentals as completed if no active prolongation
+
+5. **monthly upcoming payment reminder**
+   - run daily
+
+6. **notification dispatch schedulers**
+   - by notification type/thread
+
+7. **scraper schedule** (optional MVP+)
+   - daily or manually triggered by admin
+
+---
+
+# 16. Scraper module design
+
+## 16.1 Purpose
+
+Import apartment data from an external real-estate source using JSoup.
+
+## 16.2 Implementation approach
+
+Build scraper with:
+
+- source parser abstraction
+- JSoup HTML downloader/parser
+- extracted DTO mapping
+- deduplication rules
+- save imported apartments as `SCRAPED` source type
+
+## 16.3 Important notes
+
+Because external websites often change markup and may have legal restrictions:
+- keep scraper isolated
+- add feature flag to disable it
+- log parsing failures
+- do not tightly couple business logic to scraper structure
+
+## 16.4 Initial features
+
+- admin-triggered import
+- basic import history
+- de-duplication by address/building/external id
+- imported apartments reviewed/activated by owner/admin if needed
+
+---
+
+# 17. UI-facing backend support
+
+Even if the UI is not being built now, backend should support these pages.
+
+## 17.1 Renter dashboard API data
+
+Provide endpoint(s) returning:
+- user info
+- current apartment
+- total money spent
+- next payment date
+- active alerts/warnings from owner
+- AI chat session link/history summary
+
+## 17.2 Owner dashboard API data
+
+Provide endpoint(s) returning:
+- current apartment portfolio
+- pending booking requests
+- apartment/building alerts
+- approve/reject actions
+
+Suggested endpoints:
+- `GET /api/v1/dashboard/renter`
+- `GET /api/v1/dashboard/owner`
+
+---
+
+# 18. Validation and business rules
+
+Implement strict validation:
+
+## 18.1 Registration
+- unique email/login
+- valid password strength
+- valid email format
+
+## 18.2 Profile completion
+- all required fields must be present before booking or publishing apartment
+- role-specific required fields enforced
+
+## 18.3 Apartment creation
+- owner only
+- valid geolocation optional but recommended
+- positive pricing and guest limits
+- required photos count can be MVP-configurable
+
+## 18.4 Booking creation
+- renter only
+- no overlapping confirmed/rented bookings
+- date range validity
+- apartment must be available
+
+## 18.5 Approval
+- only owner of apartment can approve/reject
+- terminal bookings cannot be changed
+
+## 18.6 Payment
+- payment only for approved bookings
+- no duplicate successful payments for same booking unless monthly cycle requires it
+
+---
+
+# 19. Error handling
+
+Use a consistent error response format:
+
+```json
+{
+  "timestamp": "2026-03-18T10:15:30Z",
+  "status": 400,
+  "error": "Bad Request",
+  "code": "BOOKING_DATES_INVALID",
+  "message": "Start date must be before end date",
+  "path": "/api/v1/bookings"
+}
+```
+
+
+Create global exception handling with:
+- business exceptions
+- validation exceptions
+- external integration exceptions
+- access denied
+- not found
+- conflict errors
+
+Important: all serious system/integration errors should also create `ADMIN_ERROR` notifications.
+
+---
+
+# 20. Configuration management
+
+## 20.1 Use profiles
+
+Create:
+- `application.yml`
+- `application-local.yml`
+- `application-dev.yml`
+- `application-test.yml`
+
+## 20.2 Externalized config
+
+Use environment variables for:
+- DB URL/user/password
+- JWT secret
+- mail credentials
+- OAuth client secrets
+- PayPal credentials
+- weather API key
+- AI provider keys
+- RabbitMQ credentials
+
+Never hardcode secrets.
+
+---
+
+# 21. Docker and local environment
+
+## 21.1 Docker Compose services
+
+Provide `docker-compose.yml` with:
+- app
+- postgres
+- rabbitmq
+- optional mailhog for local email testing
+
+## 21.2 Recommended local ports
+
+- app: `8080`
+- postgres: `5432`
+- rabbitmq management: `15672`
+- rabbitmq AMQP: `5672`
+- mailhog UI: `8025`
+
+---
+
+# 22. Testing strategy
+
+## 22.1 Unit tests
+
+Write unit tests for:
+- booking lifecycle rules
+- payment retry logic
+- notification control logic
+- profile validation
+- AI cache key logic
+
+## 22.2 Integration tests
+
+Use Testcontainers for:
+- PostgreSQL
+- RabbitMQ
+
+Integration-test:
+- registration flow
+- booking creation
+- owner approval/rejection
+- payment success/failure callbacks
+- scheduled expiration
+- notification persistence and dispatch
+
+## 22.3 Controller tests
+
+Use MockMvc/WebTestClient for:
+- auth endpoints
+- apartment search
+- booking endpoints
+- AI endpoints
+
+## 22.4 Minimum test coverage focus
+
+Prioritize business-critical domains:
+- booking
+- payment
+- auth
+- notification
+
+---
+
+# 23. Observability and operations
+
+Add:
+- Spring Boot Actuator
+- health checks
+- readiness/liveness
+- metrics for:
+  - bookings created
+  - bookings expired
+  - payments approved/rejected
+  - notifications sent/failed
+  - AI cache hit ratio
+
+Also log:
+- booking transitions
+- payment state changes
+- admin thread control changes
+- external API failures
+
+---
+
+# 24. Suggested implementation phases
+
+## Phase 1: Project bootstrap
+Implement:
+- Spring Boot app setup
+- package structure
+- Docker Compose
+- PostgreSQL + RabbitMQ
+- Liquibase base setup
+- OpenAPI/Swagger
+- global exception handling
+- base security config
+
+## Phase 2: Auth and user profile
+Implement:
+- registration
+- email verification
+- login/logout/refresh
+- JWT auth
+- OAuth login
+- user/profile CRUD
+- roles and authorization
+
+## Phase 3: Apartment management
+Implement:
+- owner apartment CRUD
+- apartment images metadata
+- apartment search/listing
+- apartment details
+- apartment alerts
+
+## Phase 4: Booking flow
+Implement:
+- booking request creation
+- owner request list
+- approval/rejection
+- booking status transitions
+- prolongation support
+
+## Phase 5: Notification service
+Implement:
+- notification entity/repo/service
+- RabbitMQ producers/consumers
+- Java Mail integration
+- scheduled processing by type
+- admin thread control APIs
+
+## Phase 6: Payment integration
+Implement:
+- PayPal payment creation
+- callbacks/webhooks
+- payment persistence
+- retry logic up to 3 times
+- refund flow
+- 24h and 48h payment schedulers
+
+## Phase 7: AI features
+Implement:
+- observer endpoint
+- weather integration
+- map/location integration
+- AI chat endpoint
+- request/response caching
+
+## Phase 8: Scraper
+Implement:
+- JSoup scraping foundation
+- import history
+- admin trigger
+- deduplication logic
+
+## Phase 9: Dashboard and hardening
+Implement:
+- renter dashboard endpoint
+- owner dashboard endpoint
+- audit logs
+- admin overview
+- metrics
+- polishing and bug fixes
+
+---
+
+# 25. Recommended backlog in ticket form
+
+Below is a clean implementation backlog an agent can execute.
+
+## Epic 1: Bootstrap
+1. Initialize Spring Boot 3.x project with Java 21
+2. Add all required dependencies
+3. Configure Docker Compose with PostgreSQL, RabbitMQ, Mailhog
+4. Configure Liquibase baseline
+5. Add Actuator and Swagger/OpenAPI
+6. Add base exception handling and API response model
+
+## Epic 2: Security and auth
+7. Implement user entity and repository
+8. Implement registration endpoint
+9. Implement email verification token flow
+10. Implement JWT login/refresh/logout
+11. Implement Spring Security authorization rules
+12. Implement OAuth login with one provider
+13. Add refresh token persistence
+14. Add password hashing and validation
+
+## Epic 3: User profile
+15. Implement user profile entity and CRUD
+16. Enforce role-based required profile fields
+17. Implement delete profile/account behavior
+18. Prevent incomplete users from booking/publishing apartments
+
+## Epic 4: Apartment management
+19. Implement apartment entity and Liquibase changelog
+20. Implement apartment CRUD for owners
+21. Implement apartment image metadata support
+22. Implement apartment search filters
+23. Implement apartment details endpoint
+24. Implement apartment/building alerts
+
+## Epic 5: Booking
+25. Implement booking entity and statuses
+26. Implement create booking request endpoint
+27. Implement owner pending requests endpoint
+28. Implement approve booking endpoint
+29. Implement reject booking endpoint
+30. Implement prolongation endpoint
+31. Implement overlap validation
+32. Implement booking lifecycle service
+
+## Epic 6: Notifications
+33. Implement notification entity and repository
+34. Implement RabbitMQ messaging setup
+35. Implement email sender service
+36. Implement notification producer on registration/booking/payment events
+37. Implement scheduled notification workers by type
+38. Implement admin controls to start/stop/maintenance notification workers
+39. Implement admin error notifications
+
+## Epic 7: Payments
+40. Implement payment entity and statuses
+41. Integrate PayPal order/payment creation
+42. Implement PayPal success/reject handling
+43. Implement payment retry scheduling up to 3 times
+44. Implement refund flow for rejected paid bookings
+45. Implement 24-hour unpaid reminder scheduler
+46. Implement 48-hour expiration scheduler
+47. Implement monthly payment reminder scheduler
+
+## Epic 8: AI
+48. Implement AI observer endpoint
+49. Integrate weather API client
+50. Integrate OpenStreetMap/geocoding client
+51. Implement AI chat endpoint
+52. Persist chat sessions/messages
+53. Implement cache for AI requests/responses
+54. Add fallback behavior for AI/external failures
+
+## Epic 9: Scraper
+55. Implement JSoup scraper abstraction
+56. Implement one source parser
+57. Persist scraped import records
+58. Add admin-triggered import endpoint
+59. Add deduplication logic
+
+## Epic 10: Dashboards and ops
+60. Implement renter dashboard endpoint
+61. Implement owner dashboard endpoint
+62. Implement audit logging
+63. Implement admin overview endpoint
+64. Add metrics and final hardening
+65. Add integration tests and documentation
+
+---
+
+# 26. Suggested DTOs
+
+Create DTO groups per module.
+
+## Auth DTOs
+- RegisterRequest
+- LoginRequest
+- TokenResponse
+- RefreshTokenRequest
+- VerifyEmailResponse
+
+## User DTOs
+- UserProfileResponse
+- UpdateUserProfileRequest
+- UserSummaryResponse
+
+## Apartment DTOs
+- CreateApartmentRequest
+- UpdateApartmentRequest
+- ApartmentListItemResponse
+- ApartmentDetailResponse
+- ApartmentAlertRequest
+- ApartmentAlertResponse
+
+## Booking DTOs
+- CreateBookingRequest
+- BookingResponse
+- BookingApprovalRequest
+- BookingRejectionRequest
+- ProlongBookingRequest
+
+## Payment DTOs
+- CreatePaymentResponse
+- PaymentStatusResponse
+- PaymentWebhookRequest
+- RefundResponse
+
+## AI DTOs
+- ObserverResponse
+- ChatRequest
+- ChatResponse
+- ChatSessionResponse
+- ChatMessageResponse
+
+## Notification DTOs
+- NotificationResponse
+- NotificationThreadControlResponse
+
+---
+
+# 27. Suggested enums
+
+Implement these enums:
+
+- `UserRole`
+- `UserStatus`
+- `ApartmentStatus`
+- `BookingStatus`
+- `PaymentStatus`
+- `NotificationType`
+- `NotificationStatus`
+- `NotificationChannel`
+- `OauthProvider`
+- `SourceType`
+- `AlertSeverity`
+- `SenderType`
+
+---
+
+# 28. Important implementation notes
+
+## 28.1 Booking approval ambiguity
+The requirements mention:
+- owner gets booking request
+- owner approval triggers user email
+- another statement references already paid requests
+
+To avoid ambiguity, implement **this consistent rule**:
+
+### Recommended rule
+- booking request is created first
+- owner approves/rejects first
+- payment happens after approval
+- if a paid booking is later rejected by owner due to edge flow or manual override, refund is triggered
+
+This aligns best with the main user flow and still supports the refund requirement.
+
+## 28.2 “Manage Environment” for admin
+This is broad. Implement practical admin controls:
+- notification workers control
+- scraper trigger
+- health overview
+- audit/errors visibility
+- feature flags if time permits
+
+## 28.3 Crime/public data
+Because crime data source is not explicitly defined:
+- design an abstraction for public info providers
+- implement placeholder service or mocked/default “unavailable” handling first
+- do not block observer endpoint if crime data is unavailable
+
+---
+
+# 29. Acceptance criteria
+
+The project is complete when:
+
+1. a user can register, verify email, log in, and complete profile
+2. an owner can create and manage apartments
+3. a renter can browse apartments and request a booking
+4. an owner can approve or reject a request
+5. approved bookings can be paid through PayPal
+6. unpaid bookings trigger a 24-hour reminder and expire after 48 hours
+7. paid rejected bookings are refunded
+8. renter can ask AI for place overview and ask chat questions
+9. AI calls are cached
+10. notifications are sent asynchronously and managed by admin controls
+11. scraper can be triggered and persists import results
+12. Docker local environment starts successfully
+13. Liquibase initializes schema automatically
+14. critical flows are covered by tests
+
+---
+
+# 30. Final implementation guidance for the agent
+
+Use these engineering principles while building:
+
+- prefer clean layered architecture:
+  - controller
+  - service
+  - repository
+  - mapper
+  - dto
+- keep business rules in services, not controllers
+- use transactional boundaries carefully in booking/payment flows
+- publish domain events after successful state changes
+- make all external integrations replaceable behind interfaces
+- validate all inputs with Bean Validation
+- document APIs with OpenAPI annotations
+- keep secrets out of source code
+- implement MVP behavior first, then enhance
+
+---
+
+# 31. Short “build instructions” prompt for an implementation agent
+
+You can copy this directly into another agent:
+
+```plain text
+Build a new Java 21 Spring Boot backend project named concAIrge as a modular monolith with PostgreSQL, Liquibase, RabbitMQ, Spring Security, OAuth2 login, JWT auth, Spring AI, Feign, JSoup, Java Mail, PayPal integration, Docker, JUnit 5, and Testcontainers.
+
+Implement domains: auth, user, apartment, booking, payment, ai, notification, scraper, admin, common.
+
+Core requirements:
+- user registration with email verification
+- login/password and OAuth authentication
+- user roles: RENTER, PROPERTY_OWNER, ADMIN
+- full profile CRUD with role-specific required fields
+- apartment CRUD for owners
+- apartment search/details for renters
+- booking request flow
+- owner approve/reject flow
+- payment via PayPal
+- 24-hour unpaid reminder
+- 48-hour unpaid cancellation with notifications to renter and owner
+- refund if a paid booking is rejected
+- prolongation flow repeats booking flow
+- AI observer endpoint for area/weather/sights/public info
+- AI chat endpoint for user questions
+- caching for AI requests and responses
+- notification service with scheduled processing threads by type
+- admin endpoints to start/stop/maintenance notification threads
+- scraper module using JSoup
+- renter and owner dashboard endpoints
+
+Use package-by-domain structure and REST APIs under /api/v1.
+
+Implement entities:
+User, UserProfile, Apartment, ApartmentImage, ApartmentAlert, Booking, Payment, Notification, NotificationThreadControl, AiRequestCache, ChatSession, ChatMessage, ScrapedApartmentImport, AuditLog.
+
+Use enums for statuses and roles.
+Use Liquibase changelogs for schema creation.
+Use RabbitMQ for async booking/payment/notification events.
+Use Spring Cache with Caffeine for AI caching.
+Use Actuator and OpenAPI.
+Add integration tests with Testcontainers for PostgreSQL and RabbitMQ.
+
+Implement in phases:
+1. bootstrap
+2. auth/profile
+3. apartment
+4. booking
+5. notifications
+6. payments
+7. AI
+8. scraper
+9. dashboards/admin/ops
+
+Favor clean architecture, transactional services, strong validation, and testable integrations.
+```
+
+
+---

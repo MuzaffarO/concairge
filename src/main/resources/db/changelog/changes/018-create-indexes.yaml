@@ -1,0 +1,101 @@
+databaseChangeLog:
+  - changeSet:
+      id: 018-create-indexes
+      author: concairge
+      changes:
+        - createIndex:
+            tableName: users
+            indexName: idx_users_email
+            columns:
+              - column:
+                  name: email
+        - createIndex:
+            tableName: users
+            indexName: idx_users_login
+            columns:
+              - column:
+                  name: login
+        - createIndex:
+            tableName: apartments
+            indexName: idx_apartments_owner_id
+            columns:
+              - column:
+                  name: owner_id
+        - createIndex:
+            tableName: apartments
+            indexName: idx_apartments_city
+            columns:
+              - column:
+                  name: city
+        - createIndex:
+            tableName: apartments
+            indexName: idx_apartments_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: bookings
+            indexName: idx_bookings_renter_id
+            columns:
+              - column:
+                  name: renter_id
+        - createIndex:
+            tableName: bookings
+            indexName: idx_bookings_owner_id
+            columns:
+              - column:
+                  name: owner_id
+        - createIndex:
+            tableName: bookings
+            indexName: idx_bookings_apartment_id
+            columns:
+              - column:
+                  name: apartment_id
+        - createIndex:
+            tableName: bookings
+            indexName: idx_bookings_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: payments
+            indexName: idx_payments_booking_id
+            columns:
+              - column:
+                  name: booking_id
+        - createIndex:
+            tableName: payments
+            indexName: idx_payments_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: notifications
+            indexName: idx_notifications_user_id
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: notifications
+            indexName: idx_notifications_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: notifications
+            indexName: idx_notifications_type
+            columns:
+              - column:
+                  name: type
+        - createIndex:
+            tableName: ai_request_cache
+            indexName: idx_ai_request_cache_key
+            columns:
+              - column:
+                  name: cache_key
+        - createIndex:
+            tableName: ai_request_cache
+            indexName: idx_ai_request_cache_expires_at
+            columns:
+              - column:
+                  name: expires_at

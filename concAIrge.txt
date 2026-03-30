@@ -1,0 +1,166 @@
+﻿
+concAIrge
+
+Overview
+     This service allows you to rent apartments for a short period with AI support.
+
+Core Service
+     The service provides main functionality and allows users to rent apartments. Also provides a possibility to be a rent owner and manage own apartments.
+     
+Application Structure
+
+
+
+
+
+
+
+
+
+
+
+User booking flow
+1. User select an apartment
+2. The next view should provide full information about the apartment. Also an additional call to the AI Service should be done (get overview about a place of booking).
+3. If user decides to book this apartment, a notification about it will be sent to the apartment owner
+4. If the apartment owner approves, the user should receive an email with information about approval. 
+5.  Users should make a payment. 
+- If user does not make a payment in 24 hours, a notification should be sent
+- If the user does not make a payment in 48 hours, this order should be annulated. Notification about it should be sent to the user and the apartment owner
+6. If the rent period is over - the user is able to prolong. In this case we need to repeat all steps from the beginning
+ 
+Apartment owner flow
+1. AO sees the list of request
+2. If an apartment already payed
+- if the AO approves the request, the notification should be sent to the rentee
+- The apartment should be moved to status RENTED
+- If the AO rejects the request, the notification should be sent to the rentee. The payment should be returned to the rentee.
+
+
+User Authorization Service
+     Service allows a user to authenticate and set up all user data.
+Authorization 
+     Users should be able to sign in with login/password and OAuth.
+User Profile
+     Types of users:
+- Renter
+- Property owner
+- Administrator
+
+     Users have to fill user data to the profile.
+ Any user are able:
+ ● add data
+ ● change data
+ ● delete all data(delete profile)
+ Renter data
+  ● First Name
+  ● Last Name
+  ● Phone Number
+  ● Email
+  ● Login name
+  ● Password
+  ● Photo
+Property owner data
+  ● First Name
+  ● Last Name
+  ● Phone Number
+  ● Email
+  ● Building Name
+  ● Number of apartment
+  ● Pictures
+  ● Login name
+  ● Password
+  ● Photo
+
+Administrator
+  ● Manage Environment
+User registration flow
+  1. New user should enter Login, Password and Email
+  2. Email with confirmation link will be sent to the user
+  3. User must confirm registration email
+  4. User can fill the profile(all fields are required)
+
+
+
+AI Service
+	Service allows users to get any information regarding the current building with ChatGPT assistance.
+
+Implementation
+	Here is should be several endpoints:
+● observer - this endpoint should return basic information about the area around the building, information about weather during a rent period and suggest sights to visit . Also need to provide a crime level and any public information.
+● chat - this endpoint should provide information based on client questions
+
+     Have to implement caching for the requests and responses.
+Notification Service
+     Service allows to send different types of notifications to the users
+Notification handling flow
+     Service has a number of threads for processing notifications by type based on schedule. 
+     Only administrators can start, stop or maintenance notifications threads manually.
+Notification types
+● confirmation email
+● registration successful
+● rent approved 
+● rent rejected
+● oncoming payment
+● overdue payment
+● all error types to Admin users
+Data scraper module
+     Module allows to get data about apartments from streeteasy.com Implementation details described here.
+Payment Service
+     Service allows user to make a payment via PayPal
+Implementation
+● Add an ability to make payment
+● Catch accepted and rejected cases
+● If a payment was rejected, it would repaid again three times
+● Create a scheduler which alert that a renter has to be paid for a new month
+
+
+UI
+Renter page
+Contains 
+● Information about user
+● information about current apartment
+● money spent from the start of the rent
+● next payment date
+● any alerts or warnings from the property owner
+● local chat with AI Assistant
+
+Property owner page
+Contains
+● current information about apartments
+● ability to add alert/warning to the apartment or building
+● approve or discard rent
+
+Technology stack
+Backend
+● Spring Boot
+● Spring Framework
+● Spring Cloud
+● Spring Security(OAuth)
+● Spring AI
+● JSoup
+● PayPal SDK
+
+Database
+● PostgresSQL
+● Liquibase
+
+Virtualization
+● Docker
+Message Broker
+● RabbitMQ
+
+HTTP
+● Feign Client
+
+Map
+● OpenStreetMap API
+
+Notification
+● Java Mail
+Testing
+● Junit
+● Test Containers
+Weather API
+● https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/New York/2024-08-01/2024-08-09?key={API_KEY}&elements=datetime,temp,conditions&unitGroup=metric
+Need to sign up in the weather.visualcrossing.com and get API_KEY

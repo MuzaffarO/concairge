@@ -1,0 +1,47 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-create-ai-request-cache-table
+      author: concairge
+      changes:
+        - createTable:
+            tableName: ai_request_cache
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_ai_request_cache
+              - column:
+                  name: cache_key
+                  type: varchar(500)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: request_type
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: request_payload_hash
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: response_payload
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamp
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false

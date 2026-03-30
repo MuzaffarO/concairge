@@ -1,0 +1,43 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:concairge}
+    username: ${DB_USER:concairge}
+    password: ${DB_PASSWORD:concairge}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 10
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:concairge}
+    password: ${RABBITMQ_PASSWORD:concairge}
+
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: gpt-4-turbo-preview
+          temperature: 0.7
+
+paypal:
+  mode: ${PAYPAL_MODE:sandbox}
+  client-id: ${PAYPAL_CLIENT_ID}
+  client-secret: ${PAYPAL_CLIENT_SECRET}
+
+weather:
+  api:
+    base-url: https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services
+    key: ${WEATHER_API_KEY}
+
+logging:
+  level:
+    root: INFO
+    com.example.concairge: INFO

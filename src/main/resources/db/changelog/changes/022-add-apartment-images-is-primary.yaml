@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 022-add-apartment-images-is-primary
+      author: concairge
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            columnExists:
+              tableName: apartment_images
+              columnName: is_primary
+      changes:
+        - addColumn:
+            tableName: apartment_images
+            columns:
+              - column:
+                  name: is_primary
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+

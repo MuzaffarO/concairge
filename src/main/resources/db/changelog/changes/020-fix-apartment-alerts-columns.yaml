@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 020-add-apartment-alerts-description
+      author: concairge
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            columnExists:
+              tableName: apartment_alerts
+              columnName: description
+      changes:
+        - addColumn:
+            tableName: apartment_alerts
+            columns:
+              - column:
+                  name: description
+                  type: text
+
+  - changeSet:
+      id: 021-add-apartment-alerts-resolved-at
+      author: concairge
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - not:
+            columnExists:
+              tableName: apartment_alerts
+              columnName: resolved_at
+      changes:
+        - addColumn:
+            tableName: apartment_alerts
+            columns:
+              - column:
+                  name: resolved_at
+                  type: timestamp
+

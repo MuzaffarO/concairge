@@ -130,9 +130,20 @@ public class ObserverService {
     }
 
     private ObserverResponse parseObserverResponse(String aiResponse, Map<String, Object> weatherData) {
+        if (aiResponse == null || aiResponse.isBlank()) {
+            log.warn("AI response is empty, using fallback observer response");
+            return createFallbackResponse("Observer summary is currently unavailable.", weatherData);
+        }
+
+        String trimmed = aiResponse.trim();
+        if (!looksLikeJsonObject(trimmed)) {
+            log.info("AI response is not JSON, using fallback observer response");
+            return createFallbackResponse(aiResponse, weatherData);
+        }
+
         try {
             // Try to parse AI response as JSON
-            Map<String, Object> parsed = objectMapper.readValue(aiResponse, Map.class);
+            Map<String, Object> parsed = objectMapper.readValue(trimmed, Map.class);
 
             List<String> sights = (List<String>) parsed.getOrDefault("sightsToVisit", 
                     Arrays.asList("Local parks", "Restaurants", "Shopping centers", "Cultural venues", "Entertainment"));
@@ -152,9 +163,13 @@ public class ObserverService {
                     .build();
 
         } catch (Exception e) {
-            log.warn("Could not parse AI response as JSON, using fallback", e);
+            log.warn("Could not parse AI response as JSON, using fallback: {}", e.getMessage());
             return createFallbackResponse(aiResponse, weatherData);
         }
+    }
+
+    private boolean looksLikeJsonObject(String response) {
+        return response.startsWith("{") && response.endsWith("}");
     }
 
     private List<WeatherData> extractWeatherForecast(Map<String, Object> weatherData) {

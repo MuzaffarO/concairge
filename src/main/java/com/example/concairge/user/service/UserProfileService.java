@@ -23,7 +23,7 @@ public class UserProfileService {
     private final UserRepository userRepository;
     private final UserProfileMapper mapper;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public UserProfileResponse getMyProfile(Long userId) {
         UserProfile profile = userProfileRepository.findByUserId(userId)
                 .orElseGet(() -> createDefaultProfile(userId));

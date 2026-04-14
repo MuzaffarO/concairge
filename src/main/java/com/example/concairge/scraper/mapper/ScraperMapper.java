@@ -15,6 +15,7 @@ public interface ScraperMapper {
     @Mapping(target = "ownerId", source = "ownerId")
     @Mapping(target = "status", expression = "java(com.example.concairge.common.constants.ApartmentStatus.AVAILABLE)")
     @Mapping(target = "sourceType", expression = "java(com.example.concairge.common.constants.SourceType.SCRAPED)")
+    @Mapping(target = "addressLine1", source = "dto.address")
     @Mapping(target = "latitude", ignore = true)
     @Mapping(target = "longitude", ignore = true)
     @Mapping(target = "securityDeposit", ignore = true)

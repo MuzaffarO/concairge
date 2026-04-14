@@ -2,15 +2,43 @@ package com.example.concairge.common.config;
 
 import com.example.concairge.common.constants.Constants;
 import org.springframework.amqp.core.*;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 @Configuration
 public class RabbitMQConfig {
+
+    @Value("${RABBITMQ_HOST:${spring.rabbitmq.host:localhost}}")
+    private String rabbitHost;
+
+    @Value("${RABBITMQ_PORT:${spring.rabbitmq.port:5672}}")
+    private int rabbitPort;
+
+    @Value("${RABBITMQ_USER:${RABBITMQ_USERNAME:${spring.rabbitmq.username:concairge}}}")
+    private String rabbitUsername;
+
+    @Value("${RABBITMQ_PASSWORD:${spring.rabbitmq.password:concairge}}")
+    private String rabbitPassword;
+
+    @Value("${RABBITMQ_VHOST:${spring.rabbitmq.virtual-host:/}}")
+    private String rabbitVirtualHost;
+
+    @Bean
+    @Primary
+    public ConnectionFactory rabbitConnectionFactory() {
+        CachingConnectionFactory connectionFactory = new CachingConnectionFactory(rabbitHost, rabbitPort);
+        connectionFactory.setUsername(rabbitUsername);
+        connectionFactory.setPassword(rabbitPassword);
+        connectionFactory.setVirtualHost(rabbitVirtualHost);
+        return connectionFactory;
+    }
 
     @Bean
     public MessageConverter jsonMessageConverter() {

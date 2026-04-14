@@ -1,0 +1,70 @@
+databaseChangeLog:
+  - changeSet:
+      id: 028-sync-bookings-payments-schema
+      author: codex
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+      changes:
+        - sql:
+            dbms: postgresql
+            splitStatements: true
+            stripComments: true
+            sql: |
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS security_deposit decimal(10,2);
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS rejection_reason text;
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_reminder_sent boolean DEFAULT false;
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS payment_reminder_sent_at timestamp;
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS expires_at timestamp;
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS approved_at timestamp;
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS rejected_at timestamp;
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS paid_at timestamp;
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS completed_at timestamp;
+              ALTER TABLE bookings ADD COLUMN IF NOT EXISTS cancelled_at timestamp;
+
+              UPDATE bookings SET status = COALESCE(status, 'PENDING_APPROVAL');
+              UPDATE bookings SET is_prolongation = COALESCE(is_prolongation, false);
+              UPDATE bookings SET payment_reminder_sent = COALESCE(payment_reminder_sent, false);
+              UPDATE bookings SET created_at = COALESCE(created_at, CURRENT_TIMESTAMP);
+              UPDATE bookings SET updated_at = COALESCE(updated_at, CURRENT_TIMESTAMP);
+
+              ALTER TABLE bookings ALTER COLUMN apartment_id SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN renter_id SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN owner_id SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN start_date SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN end_date SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN total_price SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN status SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN is_prolongation SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN payment_reminder_sent SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN created_at SET NOT NULL;
+              ALTER TABLE bookings ALTER COLUMN updated_at SET NOT NULL;
+
+              ALTER TABLE payments ADD COLUMN IF NOT EXISTS user_id bigint;
+              ALTER TABLE payments ADD COLUMN IF NOT EXISTS paypal_payment_id varchar(255);
+              ALTER TABLE payments ADD COLUMN IF NOT EXISTS paypal_payer_id varchar(255);
+              ALTER TABLE payments ADD COLUMN IF NOT EXISTS max_retry_attempts int DEFAULT 3;
+              ALTER TABLE payments ADD COLUMN IF NOT EXISTS last_error text;
+              ALTER TABLE payments ADD COLUMN IF NOT EXISTS refund_id varchar(255);
+              ALTER TABLE payments ADD COLUMN IF NOT EXISTS refund_amount decimal(10,2);
+              ALTER TABLE payments ADD COLUMN IF NOT EXISTS refund_reason text;
+
+              UPDATE payments SET user_id = COALESCE(user_id, payer_user_id);
+              UPDATE payments SET paypal_payment_id = COALESCE(paypal_payment_id, provider_payment_id);
+              UPDATE payments SET attempt_number = COALESCE(attempt_number, 0);
+              UPDATE payments SET max_retry_attempts = COALESCE(max_retry_attempts, 3);
+              UPDATE payments SET currency = COALESCE(currency, 'USD');
+              UPDATE payments SET status = COALESCE(status, 'PENDING');
+              UPDATE payments SET created_at = COALESCE(created_at, CURRENT_TIMESTAMP);
+              UPDATE payments SET updated_at = COALESCE(updated_at, CURRENT_TIMESTAMP);
+
+              ALTER TABLE payments ALTER COLUMN payer_user_id DROP NOT NULL;
+              ALTER TABLE payments ALTER COLUMN booking_id SET NOT NULL;
+              ALTER TABLE payments ALTER COLUMN user_id SET NOT NULL;
+              ALTER TABLE payments ALTER COLUMN amount SET NOT NULL;
+              ALTER TABLE payments ALTER COLUMN currency SET NOT NULL;
+              ALTER TABLE payments ALTER COLUMN status SET NOT NULL;
+              ALTER TABLE payments ALTER COLUMN attempt_number SET NOT NULL;
+              ALTER TABLE payments ALTER COLUMN max_retry_attempts SET NOT NULL;
+              ALTER TABLE payments ALTER COLUMN created_at SET NOT NULL;
+              ALTER TABLE payments ALTER COLUMN updated_at SET NOT NULL;

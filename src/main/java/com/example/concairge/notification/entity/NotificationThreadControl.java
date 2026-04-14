@@ -33,8 +33,8 @@ public class NotificationThreadControl {
     @Column(name = "maintenance_mode", nullable = false)
     private Boolean maintenanceMode = false;
 
-    @Column(name = "updated_by", length = 100)
-    private String updatedBy;
+    @Column(name = "updated_by")
+    private Long updatedBy;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;

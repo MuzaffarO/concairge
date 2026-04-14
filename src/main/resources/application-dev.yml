@@ -10,7 +10,7 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USER:concairge}
+    username: ${RABBITMQ_USER:${RABBITMQ_USERNAME:concairge}}
     password: ${RABBITMQ_PASSWORD:concairge}
 
   mail:

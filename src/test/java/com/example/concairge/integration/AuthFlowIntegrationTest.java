@@ -1,9 +1,9 @@
 package com.example.concairge.integration;
 
 import com.example.concairge.auth.dto.LoginRequest;
+import com.example.concairge.auth.dto.RefreshTokenRequest;
 import com.example.concairge.auth.dto.RegisterRequest;
 import com.example.concairge.auth.dto.TokenResponse;
-import com.example.concairge.auth.dto.VerifyEmailRequest;
 import com.example.concairge.auth.entity.EmailVerificationToken;
 import com.example.concairge.auth.entity.User;
 import com.example.concairge.auth.repository.EmailVerificationTokenRepository;
@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,28 +50,24 @@ public class AuthFlowIntegrationTest extends BaseIntegrationTest {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(registerRequest)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data").value("Registration successful. Please check your email to verify your account."));
+                .andExpect(jsonPath("$.data.accessToken").exists())
+                .andExpect(jsonPath("$.data.refreshToken").exists());
 
         // Verify user was created with PENDING status
         User user = userRepository.findByEmail("testuser@example.com").orElse(null);
         assertThat(user).isNotNull();
-        assertThat(user.getStatus()).isEqualTo(UserStatus.PENDING);
+        assertThat(user.getStatus()).isEqualTo(UserStatus.PENDING_VERIFICATION);
         assertThat(user.getEmailVerified()).isFalse();
 
         // Step 2: Get verification token from database
-        EmailVerificationToken verificationToken = tokenRepository.findByUser(user).orElse(null);
+        EmailVerificationToken verificationToken = tokenRepository.findByUserId(user.getId()).orElse(null);
         assertThat(verificationToken).isNotNull();
 
         // Step 3: Verify email
-        VerifyEmailRequest verifyRequest = VerifyEmailRequest.builder()
-                .token(verificationToken.getToken())
-                .build();
-
-        mockMvc.perform(post("/api/v1/auth/verify-email")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(verifyRequest)))
+        mockMvc.perform(get("/api/v1/auth/verify-email")
+                        .param("token", verificationToken.getToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data").value("Email verified successfully"));
@@ -109,7 +106,10 @@ public class AuthFlowIntegrationTest extends BaseIntegrationTest {
 
         // Step 5: Use access token to access protected endpoint (verify token works)
         mockMvc.perform(post("/api/v1/auth/logout")
-                        .header("Authorization", "Bearer " + tokenResponse.getAccessToken()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                RefreshTokenRequest.builder().refreshToken(tokenResponse.getRefreshToken()).build()
+                        )))
                 .andExpect(status().isOk());
     }
 

@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 024-add-refresh-token-revoked-at
+      author: concairge
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - tableExists:
+            tableName: refresh_tokens
+        - not:
+            - columnExists:
+                tableName: refresh_tokens
+                columnName: revoked_at
+      changes:
+        - addColumn:
+            tableName: refresh_tokens
+            columns:
+              - column:
+                  name: revoked_at
+                  type: timestamp
+

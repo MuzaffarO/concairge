@@ -41,3 +41,17 @@ databaseChangeLog:
       file: db/changelog/changes/020-fix-apartment-alerts-columns.yaml
   - include:
       file: db/changelog/changes/022-add-apartment-images-is-primary.yaml
+  - include:
+      file: db/changelog/changes/023-add-email-verification-token-used-at.yaml
+  - include:
+      file: db/changelog/changes/024-add-refresh-token-revoked-at.yaml
+  - include:
+      file: db/changelog/changes/025-sync-apartments-schema.yaml
+  - include:
+      file: db/changelog/changes/026-fix-legacy-apartments-nightly-price.yaml
+  - include:
+      file: db/changelog/changes/027-harden-apartments-not-null-defaults.yaml
+  - include:
+      file: db/changelog/changes/028-sync-bookings-payments-schema.yaml
+  - include:
+      file: db/changelog/changes/029-harden-bookings-payments-not-null-defaults.yaml

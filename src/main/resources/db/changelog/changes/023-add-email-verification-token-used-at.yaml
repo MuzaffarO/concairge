@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 023-add-email-verification-token-used-at
+      author: concairge
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - tableExists:
+            tableName: email_verification_tokens
+        - not:
+            - columnExists:
+                tableName: email_verification_tokens
+                columnName: used_at
+      changes:
+        - addColumn:
+            tableName: email_verification_tokens
+            columns:
+              - column:
+                  name: used_at
+                  type: timestamp
+

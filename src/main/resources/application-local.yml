@@ -16,7 +16,7 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USER:concairge}
+    username: ${RABBITMQ_USER:${RABBITMQ_USERNAME:concairge}}
     password: ${RABBITMQ_PASSWORD:concairge}
     listener:
       simple:
@@ -44,6 +44,12 @@ spring:
           model: gpt-4-turbo-preview
           temperature: 0.7
 
+  liquibase:
+    enabled: true
+    # Clear cached checksums on startup to handle fresh database resets
+    clear-checksums: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
 paypal:
   mode: ${PAYPAL_MODE:sandbox}
   client-id: ${PAYPAL_CLIENT_ID}
@@ -57,3 +63,10 @@ weather:
 logging:
   level:
     com.example.concairge: DEBUG
+
+management:
+  health:
+    rabbit:
+      enabled: false
+    mail:
+      enabled: false

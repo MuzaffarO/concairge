@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -187,7 +188,7 @@ public class BookingService {
 
     private BigDecimal calculateTotalPrice(BigDecimal pricePerMonth, LocalDate startDate, LocalDate endDate) {
         long days = ChronoUnit.DAYS.between(startDate, endDate);
-        BigDecimal dailyRate = pricePerMonth.divide(BigDecimal.valueOf(30), 2, BigDecimal.ROUND_HALF_UP);
+        BigDecimal dailyRate = pricePerMonth.divide(BigDecimal.valueOf(30), 2, RoundingMode.HALF_UP);
         return dailyRate.multiply(BigDecimal.valueOf(days));
     }
 }

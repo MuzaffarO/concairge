@@ -19,7 +19,7 @@ public class NotificationThreadControlService {
     private final NotificationThreadControlRepository threadControlRepository;
 
     @Transactional
-    public NotificationThreadControl startThread(NotificationType notificationType, String updatedBy) {
+    public NotificationThreadControl startThread(NotificationType notificationType, Long updatedBy) {
         log.info("Starting notification thread: {} by: {}", notificationType, updatedBy);
 
         NotificationThreadControl control = threadControlRepository
@@ -40,7 +40,7 @@ public class NotificationThreadControlService {
     }
 
     @Transactional
-    public NotificationThreadControl stopThread(NotificationType notificationType, String updatedBy) {
+    public NotificationThreadControl stopThread(NotificationType notificationType, Long updatedBy) {
         log.info("Stopping notification thread: {} by: {}", notificationType, updatedBy);
 
         NotificationThreadControl control = threadControlRepository
@@ -54,7 +54,7 @@ public class NotificationThreadControlService {
     }
 
     @Transactional
-    public NotificationThreadControl toggleMaintenance(NotificationType notificationType, boolean maintenanceMode, String updatedBy) {
+    public NotificationThreadControl toggleMaintenance(NotificationType notificationType, boolean maintenanceMode, Long updatedBy) {
         log.info("Toggling maintenance mode for thread: {} to: {} by: {}", notificationType, maintenanceMode, updatedBy);
 
         NotificationThreadControl control = threadControlRepository

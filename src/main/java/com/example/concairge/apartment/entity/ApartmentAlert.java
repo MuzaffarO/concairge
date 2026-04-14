@@ -25,8 +25,14 @@ public class ApartmentAlert {
     @JoinColumn(name = "apartment_id", nullable = false)
     private Apartment apartment;
 
+    @Column(name = "owner_id", nullable = false)
+    private Long ownerId;
+
     @Column(nullable = false, length = 200)
     private String title;
+
+    @Column(name = "message", columnDefinition = "TEXT")
+    private String message;
 
     @Column(columnDefinition = "TEXT")
     private String description;

@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - changeSet:
+      id: 025-sync-apartments-schema
+      author: codex
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - tableExists:
+            tableName: apartments
+      changes:
+        - sql:
+            dbms: postgresql
+            splitStatements: true
+            stripComments: true
+            sql: |
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS owner_id bigint;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS title varchar(255);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS description text;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS address varchar(200);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS address_line1 varchar(200);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS city varchar(100);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS state varchar(100);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS country varchar(100);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS zip_code varchar(20);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS latitude decimal(10,7);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS longitude decimal(10,7);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS price_per_month decimal(10,2);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS security_deposit decimal(10,2);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS bedrooms int;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS bathrooms int;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS square_feet int;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS floor_number int;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS total_floors int;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS furnished boolean DEFAULT false;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS pets_allowed boolean DEFAULT false;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS parking_available boolean DEFAULT false;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS gym_available boolean DEFAULT false;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS pool_available boolean DEFAULT false;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS laundry_available boolean DEFAULT false;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS available_from date;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS minimum_lease_months int;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS status varchar(50);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS source_type varchar(50) DEFAULT 'MANUAL';
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS source_url varchar(500);
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS view_count int DEFAULT 0;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS created_at timestamp DEFAULT CURRENT_TIMESTAMP;
+              ALTER TABLE apartments ADD COLUMN IF NOT EXISTS updated_at timestamp DEFAULT CURRENT_TIMESTAMP;
+
+              UPDATE apartments SET title = COALESCE(title, 'Untitled Apartment');
+              UPDATE apartments SET address = COALESCE(address, address_line1, 'Unknown address');
+              UPDATE apartments SET address_line1 = COALESCE(address_line1, address, 'Unknown address');
+              UPDATE apartments SET address = COALESCE(address, 'Unknown address');
+              UPDATE apartments SET city = COALESCE(city, 'Unknown city');
+              UPDATE apartments SET country = COALESCE(country, 'Unknown country');
+              UPDATE apartments SET price_per_month = COALESCE(price_per_month, 0);
+              UPDATE apartments SET bedrooms = COALESCE(bedrooms, 0);
+              UPDATE apartments SET bathrooms = COALESCE(bathrooms, 0);
+              UPDATE apartments SET status = COALESCE(status, 'AVAILABLE');
+              UPDATE apartments SET source_type = COALESCE(source_type, 'MANUAL');
+              UPDATE apartments SET view_count = COALESCE(view_count, 0);
+              UPDATE apartments SET created_at = COALESCE(created_at, CURRENT_TIMESTAMP);
+              UPDATE apartments SET updated_at = COALESCE(updated_at, CURRENT_TIMESTAMP);
+
+              ALTER TABLE apartments ALTER COLUMN title SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN address SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN address_line1 SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN city SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN country SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN price_per_month SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN bedrooms SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN bathrooms SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN status SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN source_type SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN view_count SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN created_at SET NOT NULL;
+              ALTER TABLE apartments ALTER COLUMN updated_at SET NOT NULL;

@@ -17,6 +17,6 @@ public class NotificationThreadControlResponse {
     private NotificationType notificationType;
     private Boolean enabled;
     private Boolean maintenanceMode;
-    private String updatedBy;
+    private Long updatedBy;
     private LocalDateTime updatedAt;
 }

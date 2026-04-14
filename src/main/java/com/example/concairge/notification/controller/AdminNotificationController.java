@@ -51,7 +51,7 @@ public class AdminNotificationController {
             @PathVariable NotificationType type,
             @AuthenticationPrincipal SecurityUser currentUser) {
 
-        NotificationThreadControl control = threadControlService.startThread(type, currentUser.getUsername());
+        NotificationThreadControl control = threadControlService.startThread(type, currentUser.getId());
 
         NotificationThreadControlResponse response = NotificationThreadControlResponse.builder()
                 .id(control.getId())
@@ -71,7 +71,7 @@ public class AdminNotificationController {
             @PathVariable NotificationType type,
             @AuthenticationPrincipal SecurityUser currentUser) {
 
-        NotificationThreadControl control = threadControlService.stopThread(type, currentUser.getUsername());
+        NotificationThreadControl control = threadControlService.stopThread(type, currentUser.getId());
 
         NotificationThreadControlResponse response = NotificationThreadControlResponse.builder()
                 .id(control.getId())
@@ -92,7 +92,7 @@ public class AdminNotificationController {
             @RequestParam boolean enabled,
             @AuthenticationPrincipal SecurityUser currentUser) {
 
-        NotificationThreadControl control = threadControlService.toggleMaintenance(type, enabled, currentUser.getUsername());
+        NotificationThreadControl control = threadControlService.toggleMaintenance(type, enabled, currentUser.getId());
 
         NotificationThreadControlResponse response = NotificationThreadControlResponse.builder()
                 .id(control.getId())

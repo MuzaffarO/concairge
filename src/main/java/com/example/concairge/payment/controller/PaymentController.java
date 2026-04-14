@@ -64,7 +64,7 @@ public class PaymentController {
     @Operation(summary = "PayPal webhook handler")
     public ResponseEntity<Void> handleWebhook(@RequestBody PaymentWebhookRequest request) {
         log.info("Received PayPal webhook: {}", request.getEventType());
-        // TODO: Implement webhook handling logic
+        paymentService.handleWebhook(request);
         return ResponseEntity.ok().build();
     }
 

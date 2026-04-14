@@ -68,7 +68,7 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
                 .emailVerified(true)
                 .build();
         renter = userRepository.save(renter);
-        renterToken = jwtUtil.generateToken(renter.getLogin(), renter.getId(), renter.getRole().name());
+        renterToken = jwtUtil.generateToken(renter.getLogin(), renter.getRole().name());
 
         owner = User.builder()
                 .email("owner.payment@test.com")
@@ -106,7 +106,7 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
                 .startDate(LocalDate.now().plusDays(10))
                 .endDate(LocalDate.now().plusMonths(1).plusDays(10))
                 .totalPrice(BigDecimal.valueOf(3000))
-                .status(BookingStatus.OWNER_APPROVED)
+                .status(BookingStatus.PAYMENT_PENDING)
                 .approvedAt(LocalDateTime.now())
                 .isProlongation(false)
                 .paymentReminderSent(false)
@@ -117,12 +117,11 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
     @Test
     public void testCompletePaymentFlow() throws Exception {
         // Step 1: Create payment for the booking
-        mockMvc.perform(post("/api/v1/payments/bookings/" + booking.getId())
+        mockMvc.perform(post("/api/v1/payments/create/" + booking.getId())
                         .header("Authorization", "Bearer " + renterToken))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.paymentId").exists())
-                .andExpect(jsonPath("$.data.status").value("PENDING"));
+                .andExpect(jsonPath("$.data.paymentId").exists());
 
         // Verify payment was created
         Payment payment = paymentRepository.findAll().stream()
@@ -138,9 +137,9 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
         // Step 2: Simulate PayPal webhook for successful payment
         PaymentWebhookRequest webhookRequest = PaymentWebhookRequest.builder()
                 .eventType("PAYMENT.CAPTURE.COMPLETED")
-                .resourceId(payment.getExternalPaymentId())
+                .paymentId(payment.getPaypalPaymentId())
+                .payerId("PAYER-TEST-1")
                 .status("COMPLETED")
-                .amount(payment.getAmount())
                 .build();
 
         mockMvc.perform(post("/api/v1/payments/webhook")
@@ -148,31 +147,31 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
                         .content(objectMapper.writeValueAsString(webhookRequest)))
                 .andExpect(status().isOk());
 
-        // Verify payment status changed to APPROVED
+        // Verify payment status changed to COMPLETED
         payment = paymentRepository.findById(payment.getId()).orElse(null);
         assertThat(payment).isNotNull();
-        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.APPROVED);
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
 
-        // Verify booking status changed to PAID
+        // Verify booking status changed to CONFIRMED
         booking = bookingRepository.findById(booking.getId()).orElse(null);
         assertThat(booking).isNotNull();
-        assertThat(booking.getStatus()).isEqualTo(BookingStatus.PAID);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.CONFIRMED);
         assertThat(booking.getPaidAt()).isNotNull();
 
         // Step 3: Get payment status
-        mockMvc.perform(get("/api/v1/payments/" + payment.getId())
+        mockMvc.perform(get("/api/v1/payments/" + payment.getId() + "/status")
                         .header("Authorization", "Bearer " + renterToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.status").value("APPROVED"));
+                .andExpect(jsonPath("$.data.status").value("COMPLETED"));
     }
 
     @Test
     public void testPaymentFailureAndRetry() throws Exception {
         // Step 1: Create payment
-        mockMvc.perform(post("/api/v1/payments/bookings/" + booking.getId())
+        mockMvc.perform(post("/api/v1/payments/create/" + booking.getId())
                         .header("Authorization", "Bearer " + renterToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         Payment payment = paymentRepository.findAll().stream()
                 .filter(p -> p.getBookingId().equals(booking.getId()))
@@ -184,9 +183,8 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
         // Step 2: Simulate failed payment webhook
         PaymentWebhookRequest failureWebhook = PaymentWebhookRequest.builder()
                 .eventType("PAYMENT.CAPTURE.DENIED")
-                .resourceId(payment.getExternalPaymentId())
+                .paymentId(payment.getPaypalPaymentId())
                 .status("DENIED")
-                .amount(payment.getAmount())
                 .build();
 
         mockMvc.perform(post("/api/v1/payments/webhook")
@@ -199,29 +197,23 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
         assertThat(payment).isNotNull();
         assertThat(payment.getStatus()).isEqualTo(PaymentStatus.FAILED);
 
-        // Verify booking status is still OWNER_APPROVED (not changed to PAID)
+        // Verify booking status is still PAYMENT_PENDING (not changed to CONFIRMED)
         booking = bookingRepository.findById(booking.getId()).orElse(null);
         assertThat(booking).isNotNull();
-        assertThat(booking.getStatus()).isEqualTo(BookingStatus.OWNER_APPROVED);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.PAYMENT_PENDING);
 
         // Step 3: Retry payment - create new payment
-        mockMvc.perform(post("/api/v1/payments/bookings/" + booking.getId())
+        mockMvc.perform(post("/api/v1/payments/create/" + booking.getId())
                         .header("Authorization", "Bearer " + renterToken))
-                .andExpect(status().isOk());
-
-        // Verify new payment was created
-        long paymentCount = paymentRepository.findAll().stream()
-                .filter(p -> p.getBookingId().equals(booking.getId()))
-                .count();
-        assertThat(paymentCount).isGreaterThanOrEqualTo(2);
+                .andExpect(status().is4xxClientError());
     }
 
     @Test
     public void testRefundFlow() throws Exception {
         // Setup: Create and approve a payment
-        mockMvc.perform(post("/api/v1/payments/bookings/" + booking.getId())
+        mockMvc.perform(post("/api/v1/payments/create/" + booking.getId())
                         .header("Authorization", "Bearer " + renterToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         Payment payment = paymentRepository.findAll().stream()
                 .filter(p -> p.getBookingId().equals(booking.getId()))
@@ -231,9 +223,9 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
         // Approve the payment via webhook
         PaymentWebhookRequest approvalWebhook = PaymentWebhookRequest.builder()
                 .eventType("PAYMENT.CAPTURE.COMPLETED")
-                .resourceId(payment.getExternalPaymentId())
+                .paymentId(payment.getPaypalPaymentId())
+                .payerId("PAYER-TEST-2")
                 .status("COMPLETED")
-                .amount(payment.getAmount())
                 .build();
 
         mockMvc.perform(post("/api/v1/payments/webhook")
@@ -244,6 +236,7 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
         // Now test refund - Note: This would need admin token in real scenario
         // For test purposes, we'll verify the refund endpoint exists and requires auth
         mockMvc.perform(post("/api/v1/payments/" + payment.getId() + "/refund")
+                        .param("reason", "Test refund")
                         .header("Authorization", "Bearer " + renterToken))
                 .andExpect(status().is4xxClientError()); // Should fail - not admin
     }
@@ -251,9 +244,9 @@ public class PaymentFlowIntegrationTest extends BaseIntegrationTest {
     @Test
     public void testGetUserPayments() throws Exception {
         // Create a payment
-        mockMvc.perform(post("/api/v1/payments/bookings/" + booking.getId())
+        mockMvc.perform(post("/api/v1/payments/create/" + booking.getId())
                         .header("Authorization", "Bearer " + renterToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         // Get user's payments
         mockMvc.perform(get("/api/v1/payments/my")

@@ -1,0 +1,79 @@
+databaseChangeLog:
+  - changeSet:
+      id: 027-harden-apartments-not-null-defaults
+      author: codex
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - tableExists:
+            tableName: apartments
+      changes:
+        - sql:
+            dbms: postgresql
+            splitStatements: false
+            stripComments: true
+            sql: |
+              DO $$
+              DECLARE
+                r RECORD;
+                enum_default text;
+              BEGIN
+                FOR r IN
+                  SELECT column_name, data_type, udt_name
+                  FROM information_schema.columns
+                  WHERE table_schema = 'public'
+                    AND table_name = 'apartments'
+                    AND is_nullable = 'NO'
+                    AND column_default IS NULL
+                    AND column_name <> 'id'
+                LOOP
+                  IF r.data_type IN ('smallint', 'integer', 'bigint', 'numeric', 'real', 'double precision', 'decimal') THEN
+                    EXECUTE format(
+                      'ALTER TABLE public.apartments ALTER COLUMN %I SET DEFAULT 0',
+                      r.column_name
+                    );
+                  ELSIF r.data_type = 'boolean' THEN
+                    EXECUTE format(
+                      'ALTER TABLE public.apartments ALTER COLUMN %I SET DEFAULT false',
+                      r.column_name
+                    );
+                  ELSIF r.data_type = 'date' THEN
+                    EXECUTE format(
+                      'ALTER TABLE public.apartments ALTER COLUMN %I SET DEFAULT CURRENT_DATE',
+                      r.column_name
+                    );
+                  ELSIF r.data_type LIKE 'timestamp%%' THEN
+                    EXECUTE format(
+                      'ALTER TABLE public.apartments ALTER COLUMN %I SET DEFAULT CURRENT_TIMESTAMP',
+                      r.column_name
+                    );
+                  ELSIF r.data_type IN ('character varying', 'character', 'text') THEN
+                    EXECUTE format(
+                      'ALTER TABLE public.apartments ALTER COLUMN %I SET DEFAULT ''''',
+                      r.column_name
+                    );
+                  ELSIF r.data_type = 'uuid' THEN
+                    EXECUTE format(
+                      'ALTER TABLE public.apartments ALTER COLUMN %I SET DEFAULT ''00000000-0000-0000-0000-000000000000''::uuid',
+                      r.column_name
+                    );
+                  ELSIF r.data_type = 'USER-DEFINED' THEN
+                    SELECT e.enumlabel
+                    INTO enum_default
+                    FROM pg_type t
+                    JOIN pg_enum e ON t.oid = e.enumtypid
+                    WHERE t.typname = r.udt_name
+                    ORDER BY e.enumsortorder
+                    LIMIT 1;
+
+                    IF enum_default IS NOT NULL THEN
+                      EXECUTE format(
+                        'ALTER TABLE public.apartments ALTER COLUMN %I SET DEFAULT %L::%I',
+                        r.column_name,
+                        enum_default,
+                        r.udt_name
+                      );
+                    END IF;
+                  END IF;
+                END LOOP;
+              END $$;

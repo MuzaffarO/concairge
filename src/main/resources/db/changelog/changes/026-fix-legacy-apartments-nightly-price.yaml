@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 026-fix-legacy-apartments-nightly-price
+      author: codex
+      preConditions:
+        - onFail: MARK_RAN
+        - onError: HALT
+        - tableExists:
+            tableName: apartments
+      changes:
+        - sql:
+            dbms: postgresql
+            splitStatements: false
+            stripComments: true
+            sql: |
+              DO $$
+              BEGIN
+                IF EXISTS (
+                  SELECT 1
+                  FROM information_schema.columns
+                  WHERE table_schema = 'public'
+                    AND table_name = 'apartments'
+                    AND column_name = 'nightly_price'
+                ) THEN
+                  EXECUTE 'UPDATE apartments
+                           SET nightly_price = COALESCE(nightly_price, price_per_month, 0)';
+                  EXECUTE 'ALTER TABLE apartments
+                           ALTER COLUMN nightly_price SET DEFAULT 0';
+                END IF;
+              END $$;

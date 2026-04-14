@@ -19,6 +19,7 @@ public interface ApartmentMapper {
     @Mapping(target = "alerts", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "addressLine1", source = "address")
     Apartment toEntity(CreateApartmentRequest request);
 
     @Mapping(target = "imageUrls", source = "images")
@@ -48,6 +49,7 @@ public interface ApartmentMapper {
     @Mapping(target = "country", ignore = true)
     @Mapping(target = "latitude", ignore = true)
     @Mapping(target = "longitude", ignore = true)
+    @Mapping(target = "addressLine1", ignore = true)
     @Mapping(target = "bedrooms", ignore = true)
     @Mapping(target = "bathrooms", ignore = true)
     @Mapping(target = "squareFeet", ignore = true)

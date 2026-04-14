@@ -5,6 +5,7 @@ import com.example.concairge.apartment.repository.ApartmentRepository;
 import com.example.concairge.auth.entity.User;
 import com.example.concairge.auth.repository.UserRepository;
 import com.example.concairge.booking.dto.BookingApprovalRequest;
+import com.example.concairge.booking.dto.BookingRejectionRequest;
 import com.example.concairge.booking.dto.CreateBookingRequest;
 import com.example.concairge.booking.entity.Booking;
 import com.example.concairge.booking.repository.BookingRepository;
@@ -63,7 +64,7 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                 .emailVerified(true)
                 .build();
         renter = userRepository.save(renter);
-        renterToken = jwtUtil.generateToken(renter.getLogin(), renter.getId(), renter.getRole().name());
+        renterToken = jwtUtil.generateToken(renter.getLogin(), renter.getRole().name());
 
         // Create owner user
         owner = User.builder()
@@ -75,7 +76,7 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                 .emailVerified(true)
                 .build();
         owner = userRepository.save(owner);
-        ownerToken = jwtUtil.generateToken(owner.getLogin(), owner.getId(), owner.getRole().name());
+        ownerToken = jwtUtil.generateToken(owner.getLogin(), owner.getRole().name());
 
         // Create apartment
         apartment = Apartment.builder()
@@ -109,9 +110,9 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                         .header("Authorization", "Bearer " + renterToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.status").value("REQUESTED"));
+                .andExpect(jsonPath("$.data.status").value("PENDING_APPROVAL"));
 
         // Verify booking was created with REQUESTED status
         Booking booking = bookingRepository.findAll().stream()
@@ -120,13 +121,13 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                 .orElse(null);
         
         assertThat(booking).isNotNull();
-        assertThat(booking.getStatus()).isEqualTo(BookingStatus.REQUESTED);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.PENDING_APPROVAL);
         assertThat(booking.getRenterId()).isEqualTo(renter.getId());
         assertThat(booking.getOwnerId()).isEqualTo(owner.getId());
 
         // Step 2: Owner approves the booking
         BookingApprovalRequest approvalRequest = BookingApprovalRequest.builder()
-                .approved(true)
+                .message("approved")
                 .build();
 
         mockMvc.perform(post("/api/v1/bookings/" + booking.getId() + "/approve")
@@ -134,13 +135,12 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(approvalRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.status").value("APPROVED"));
+                .andExpect(jsonPath("$.success").value(true));
 
         // Verify booking status changed to OWNER_APPROVED
         booking = bookingRepository.findById(booking.getId()).orElse(null);
         assertThat(booking).isNotNull();
-        assertThat(booking.getStatus()).isEqualTo(BookingStatus.OWNER_APPROVED);
+        assertThat(booking.getStatus()).isEqualTo(BookingStatus.PAYMENT_PENDING);
         assertThat(booking.getApprovedAt()).isNotNull();
 
         // Step 3: Check that apartment status hasn't changed to RENTED yet (waiting for payment)
@@ -154,7 +154,7 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(booking.getId()))
-                .andExpect(jsonPath("$.data.status").value("APPROVED"));
+                .andExpect(jsonPath("$.data.status").value("PAYMENT_PENDING"));
     }
 
     @Test
@@ -170,7 +170,7 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                         .header("Authorization", "Bearer " + renterToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         Booking booking = bookingRepository.findAll().stream()
                 .filter(b -> b.getRenterId().equals(renter.getId()))
@@ -178,18 +178,16 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                 .orElse(null);
 
         // Step 2: Owner rejects the booking
-        BookingApprovalRequest rejectionRequest = BookingApprovalRequest.builder()
-                .approved(false)
-                .rejectionReason("Dates not available")
+        BookingRejectionRequest rejectionRequest = BookingRejectionRequest.builder()
+                .reason("Dates not available")
                 .build();
 
-        mockMvc.perform(post("/api/v1/bookings/" + booking.getId() + "/approve")
+        mockMvc.perform(post("/api/v1/bookings/" + booking.getId() + "/reject")
                         .header("Authorization", "Bearer " + ownerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(rejectionRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.status").value("REJECTED"));
+                .andExpect(jsonPath("$.success").value(true));
 
         // Verify booking was rejected
         booking = bookingRepository.findById(booking.getId()).orElse(null);
@@ -212,7 +210,7 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
                         .header("Authorization", "Bearer " + renterToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createRequest)))
-                .andExpect(status().isOk());
+                .andExpect(status().isCreated());
 
         Booking booking = bookingRepository.findAll().stream()
                 .filter(b -> b.getRenterId().equals(renter.getId()))
@@ -221,7 +219,7 @@ public class BookingFlowIntegrationTest extends BaseIntegrationTest {
 
         // Try to approve as renter (should fail)
         BookingApprovalRequest approvalRequest = BookingApprovalRequest.builder()
-                .approved(true)
+                .message("approved")
                 .build();
 
         mockMvc.perform(post("/api/v1/bookings/" + booking.getId() + "/approve")

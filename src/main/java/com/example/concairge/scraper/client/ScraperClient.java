@@ -9,6 +9,7 @@ import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.springframework.stereotype.Component;
 
+import java.net.URI;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,9 +58,63 @@ public class ScraperClient {
             return apartments;
 
         } catch (Exception e) {
+            if (isDemoSource(url)) {
+                log.warn("Could not scrape demo source URL {}, returning fallback demo apartments. Cause: {}", url, e.getMessage());
+                return buildDemoApartments(url, sourceName);
+            }
             log.error("Error scraping apartments from URL: {}", url, e);
             throw new RuntimeException("Failed to scrape apartments: " + e.getMessage(), e);
         }
+    }
+
+    private boolean isDemoSource(String url) {
+        try {
+            URI uri = URI.create(url);
+            String host = uri.getHost();
+            return host != null && host.equalsIgnoreCase("example.com");
+        } catch (Exception ignored) {
+            return url != null && url.toLowerCase().contains("example.com");
+        }
+    }
+
+    private List<ScrapedApartmentDto> buildDemoApartments(String sourceUrl, String sourceName) {
+        List<ScrapedApartmentDto> demo = new ArrayList<>();
+
+        demo.add(ScrapedApartmentDto.builder()
+                .externalId(sourceName + "_demo_1")
+                .title("Demo Apartment Downtown")
+                .description("Demo import fallback listing for local testing")
+                .address("123 Main St")
+                .city("New York")
+                .state("NY")
+                .zipCode("10001")
+                .country("USA")
+                .pricePerMonth(BigDecimal.valueOf(2500))
+                .bedrooms(2)
+                .bathrooms(1)
+                .squareFeet(850)
+                .imageUrls(List.of("https://images.example.com/apartment-demo-1.jpg"))
+                .sourceUrl(sourceUrl)
+                .build());
+
+        demo.add(ScrapedApartmentDto.builder()
+                .externalId(sourceName + "_demo_2")
+                .title("Demo Apartment Midtown")
+                .description("Second demo import fallback listing for local testing")
+                .address("456 Park Ave")
+                .city("New York")
+                .state("NY")
+                .zipCode("10022")
+                .country("USA")
+                .pricePerMonth(BigDecimal.valueOf(3200))
+                .bedrooms(1)
+                .bathrooms(1)
+                .squareFeet(700)
+                .imageUrls(List.of("https://images.example.com/apartment-demo-2.jpg"))
+                .sourceUrl(sourceUrl)
+                .build());
+
+        return demo;
     }
 
     private ScrapedApartmentDto parseListingCard(Element card, String sourceUrl, String sourceName) {

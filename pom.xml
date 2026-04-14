@@ -232,6 +232,8 @@
     </dependencyManagement>
 
     <build>
+        <outputDirectory>${project.build.directory}/classes-alt</outputDirectory>
+        <testOutputDirectory>${project.build.directory}/test-classes-alt</testOutputDirectory>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -252,6 +254,7 @@
                 <configuration>
                     <source>21</source>
                     <target>21</target>
+                    <generatedSourcesDirectory>${project.build.directory}/generated-sources-alt/annotations</generatedSourcesDirectory>
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>

@@ -8,8 +8,11 @@ import com.example.concairge.apartment.mapper.ApartmentMapper;
 import com.example.concairge.apartment.repository.ApartmentAlertRepository;
 import com.example.concairge.apartment.repository.ApartmentImageRepository;
 import com.example.concairge.apartment.repository.ApartmentRepository;
+import com.example.concairge.booking.repository.BookingRepository;
 import com.example.concairge.common.constants.ApartmentStatus;
+import com.example.concairge.common.constants.ErrorCodes;
 import com.example.concairge.common.exception.BusinessException;
+import com.example.concairge.common.exception.ConflictException;
 import com.example.concairge.common.exception.NotFoundException;
 import com.example.concairge.common.exception.UnauthorizedException;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +36,7 @@ public class ApartmentService {
     private final ApartmentRepository apartmentRepository;
     private final ApartmentImageRepository imageRepository;
     private final ApartmentAlertRepository alertRepository;
+    private final BookingRepository bookingRepository;
     private final ApartmentMapper mapper;
 
     @Transactional
@@ -75,6 +79,13 @@ public class ApartmentService {
 
         Apartment apartment = apartmentRepository.findByIdAndOwnerId(apartmentId, ownerId)
                 .orElseThrow(() -> new NotFoundException("Apartment not found or you don't have permission"));
+
+        if (bookingRepository.existsByApartmentId(apartmentId)) {
+            throw new ConflictException(
+                    ErrorCodes.CONFLICT,
+                    "Cannot delete apartment with existing bookings. Cancel or complete related bookings first."
+            );
+        }
 
         apartmentRepository.delete(apartment);
         log.info("Apartment deleted: {}", apartmentId);
@@ -147,7 +158,9 @@ public class ApartmentService {
 
         ApartmentAlert alert = ApartmentAlert.builder()
                 .apartment(apartment)
+                .ownerId(ownerId)
                 .title(request.getTitle())
+                .message(request.getDescription() != null ? request.getDescription() : request.getTitle())
                 .description(request.getDescription())
                 .severity(request.getSeverity())
                 .active(true)

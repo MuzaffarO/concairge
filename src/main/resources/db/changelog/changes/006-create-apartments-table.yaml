@@ -27,19 +27,10 @@ databaseChangeLog:
                   name: description
                   type: text
               - column:
-                  name: building_name
-                  type: varchar(255)
-              - column:
-                  name: apartment_number
-                  type: varchar(50)
-              - column:
-                  name: address_line1
-                  type: varchar(255)
+                  name: address
+                  type: varchar(200)
                   constraints:
                     nullable: false
-              - column:
-                  name: address_line2
-                  type: varchar(255)
               - column:
                   name: city
                   type: varchar(100)
@@ -54,39 +45,71 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
-                  name: postal_code
+                  name: zip_code
                   type: varchar(20)
               - column:
                   name: latitude
-                  type: decimal(10,8)
+                  type: decimal(10,7)
               - column:
                   name: longitude
-                  type: decimal(11,8)
+                  type: decimal(10,7)
               - column:
-                  name: nightly_price
+                  name: price_per_month
                   type: decimal(10,2)
                   constraints:
                     nullable: false
               - column:
-                  name: currency
-                  type: varchar(3)
-                  defaultValue: USD
-                  constraints:
-                    nullable: false
-              - column:
-                  name: max_guests
-                  type: int
-                  constraints:
-                    nullable: false
+                  name: security_deposit
+                  type: decimal(10,2)
               - column:
                   name: bedrooms
                   type: int
+                  constraints:
+                    nullable: false
               - column:
                   name: bathrooms
-                  type: decimal(3,1)
+                  type: int
+                  constraints:
+                    nullable: false
               - column:
-                  name: size_sqm
-                  type: decimal(10,2)
+                  name: square_feet
+                  type: int
+              - column:
+                  name: floor_number
+                  type: int
+              - column:
+                  name: total_floors
+                  type: int
+              - column:
+                  name: furnished
+                  type: boolean
+                  defaultValueBoolean: false
+              - column:
+                  name: pets_allowed
+                  type: boolean
+                  defaultValueBoolean: false
+              - column:
+                  name: parking_available
+                  type: boolean
+                  defaultValueBoolean: false
+              - column:
+                  name: gym_available
+                  type: boolean
+                  defaultValueBoolean: false
+              - column:
+                  name: pool_available
+                  type: boolean
+                  defaultValueBoolean: false
+              - column:
+                  name: laundry_available
+                  type: boolean
+                  defaultValueBoolean: false
+              - column:
+                  name: available_from
+                  type: date
+              - column:
+                  name: minimum_lease_months
+                  type: int
               - column:
                   name: status
                   type: varchar(50)
@@ -96,6 +119,15 @@ databaseChangeLog:
                   name: source_type
                   type: varchar(50)
                   defaultValue: MANUAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_url
+                  type: varchar(500)
+              - column:
+                  name: view_count
+                  type: int
+                  defaultValue: 0
                   constraints:
                     nullable: false
               - column:

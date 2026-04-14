@@ -4,13 +4,15 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.io.DecodingException;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
-import java.security.Key;
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -19,6 +21,8 @@ import java.util.function.Function;
 @Slf4j
 @Service
 public class JwtService {
+
+    private static final int MIN_HS256_KEY_BYTES = 32;
 
     @Value("${app.jwt.secret}")
     private String secret;
@@ -81,15 +85,55 @@ public class JwtService {
     private Claims extractAllClaims(String token) {
         return Jwts
                 .parser()
-                .verifyWith((javax.crypto.SecretKey) getSignInKey())
+                .verifyWith(getSignInKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
     }
 
-    private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secret);
-        return Keys.hmacShaKeyFor(keyBytes);
+    private SecretKey getSignInKey() {
+        return Keys.hmacShaKeyFor(resolveSecretBytes());
+    }
+
+    private byte[] resolveSecretBytes() {
+        String configuredSecret = secret == null ? "" : secret.trim();
+        if (configuredSecret.isEmpty()) {
+            throw new IllegalStateException("JWT secret is empty. Configure app.jwt.secret with a non-empty value.");
+        }
+
+        byte[] base64Bytes = tryDecodeBase64(configuredSecret);
+        if (base64Bytes != null && base64Bytes.length >= MIN_HS256_KEY_BYTES) {
+            return base64Bytes;
+        }
+
+        byte[] base64UrlBytes = tryDecodeBase64Url(configuredSecret);
+        if (base64UrlBytes != null && base64UrlBytes.length >= MIN_HS256_KEY_BYTES) {
+            return base64UrlBytes;
+        }
+
+        byte[] rawBytes = configuredSecret.getBytes(StandardCharsets.UTF_8);
+        if (rawBytes.length >= MIN_HS256_KEY_BYTES) {
+            log.warn("JWT secret is treated as plain text. Prefer a Base64-encoded secret for production deployments.");
+            return rawBytes;
+        }
+
+        throw new IllegalStateException("JWT secret must be at least 32 bytes for HS256. Provide a longer plain text value or a valid Base64/Base64URL encoded key.");
+    }
+
+    private byte[] tryDecodeBase64(String configuredSecret) {
+        try {
+            return Decoders.BASE64.decode(configuredSecret);
+        } catch (DecodingException ex) {
+            return null;
+        }
+    }
+
+    private byte[] tryDecodeBase64Url(String configuredSecret) {
+        try {
+            return Decoders.BASE64URL.decode(configuredSecret);
+        } catch (DecodingException ex) {
+            return null;
+        }
     }
 
     public Long getJwtExpiration() {

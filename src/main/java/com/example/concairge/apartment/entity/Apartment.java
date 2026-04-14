@@ -43,6 +43,9 @@ public class Apartment {
     @Column(nullable = false, length = 200)
     private String address;
 
+    @Column(name = "address_line1", nullable = false, length = 200)
+    private String addressLine1;
+
     @Column(nullable = false, length = 100)
     private String city;
 
@@ -136,12 +139,18 @@ public class Apartment {
 
     @PrePersist
     protected void onCreate() {
+        if (addressLine1 == null || addressLine1.isBlank()) {
+            addressLine1 = address;
+        }
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
     }
 
     @PreUpdate
     protected void onUpdate() {
+        if (addressLine1 == null || addressLine1.isBlank()) {
+            addressLine1 = address;
+        }
         updatedAt = LocalDateTime.now();
     }
 

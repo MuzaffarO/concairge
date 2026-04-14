@@ -61,4 +61,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     boolean existsByIdAndRenterId(Long id, Long renterId);
 
     boolean existsByIdAndOwnerId(Long id, Long ownerId);
+
+    boolean existsByApartmentId(Long apartmentId);
 }

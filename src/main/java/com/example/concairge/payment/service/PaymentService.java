@@ -8,6 +8,7 @@ import com.example.concairge.common.constants.PaymentStatus;
 import com.example.concairge.common.exception.BusinessException;
 import com.example.concairge.common.exception.NotFoundException;
 import com.example.concairge.payment.dto.CreatePaymentResponse;
+import com.example.concairge.payment.dto.PaymentWebhookRequest;
 import com.example.concairge.payment.dto.PaymentStatusResponse;
 import com.example.concairge.payment.dto.RefundResponse;
 import com.example.concairge.payment.entity.Payment;
@@ -114,6 +115,36 @@ public class PaymentService {
             paymentRepository.save(payment);
             throw new BusinessException("Failed to execute payment: " + e.getMessage());
         }
+    }
+
+    @Transactional
+    public void handleWebhook(PaymentWebhookRequest request) {
+        log.info("Handling payment webhook eventType={} paymentId={} status={}",
+                request.getEventType(), request.getPaymentId(), request.getStatus());
+
+        Payment payment = paymentRepository.findByPaypalPaymentId(request.getPaymentId())
+                .orElseThrow(() -> new NotFoundException("Payment not found"));
+
+        String eventType = request.getEventType() == null ? "" : request.getEventType().toUpperCase();
+        String status = request.getStatus() == null ? "" : request.getStatus().toUpperCase();
+
+        if ("PAYMENT.CAPTURE.COMPLETED".equals(eventType) || "COMPLETED".equals(status)) {
+            payment.setStatus(PaymentStatus.COMPLETED);
+            payment.setPaypalPayerId(request.getPayerId());
+            payment.setLastError(null);
+            paymentRepository.save(payment);
+            bookingLifecycleService.markAsPaid(payment.getBookingId());
+            return;
+        }
+
+        if ("PAYMENT.CAPTURE.DENIED".equals(eventType) || "DENIED".equals(status) || "FAILED".equals(status)) {
+            payment.setStatus(PaymentStatus.FAILED);
+            payment.setLastError("Payment denied by provider");
+            paymentRepository.save(payment);
+            return;
+        }
+
+        log.info("Ignoring webhook event. eventType={} status={}", request.getEventType(), request.getStatus());
     }
 
     @Transactional(readOnly = true)
